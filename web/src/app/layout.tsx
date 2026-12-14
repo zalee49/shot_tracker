@@ -38,7 +38,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <AppHeader />
-        <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-24 pt-6 md:pb-12">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-5 md:px-7 md:pt-8 md:pb-12">
           {children}
         </main>
         <BottomNav />

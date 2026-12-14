@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { SlidersHorizontal } from "lucide-react";
+import { Coffee, Pencil, Plus, SlidersHorizontal, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -230,12 +230,14 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="flex items-end gap-2">
-        <div className="min-w-0 flex-1 space-y-2">
-          <Label htmlFor="bean-select">Bean</Label>
+    <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-[1.45fr_1fr] md:gap-5">
+      <div className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm md:col-span-2">
+        <div className="bean-panel space-y-2 p-4 text-white md:px-6 md:py-5">
+          <Label htmlFor="bean-select" className="text-xs font-semibold uppercase tracking-[0.15em] text-[#f1c695]">
+            Coffee bean
+          </Label>
           <Select value={beanChoice} onValueChange={handleBeanChange}>
-            <SelectTrigger id="bean-select" className="h-11 w-full bg-card">
+            <SelectTrigger id="bean-select" className="w-full max-w-sm border-white/30 bg-[#49362d] [&_svg]:text-white text-base font-semibold">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -247,69 +249,29 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
               ))}
             </SelectContent>
           </Select>
-        </div>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="size-11 shrink-0 bg-card"
-              title="Logging settings"
-            >
-              <SlidersHorizontal className="size-4" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-72 space-y-2">
-            <Label htmlFor="target-ratio">Target brew ratio</Label>
-            <Input
-              id="target-ratio"
-              type="number"
-              inputMode="decimal"
-              min={1}
-              max={4}
-              step={0.1}
-              value={targetRatio}
-              onChange={(event) => {
-                const value = parseFloat(event.target.value);
-                if (Number.isFinite(value)) setTargetRatio(value);
-              }}
-              className="h-10"
-            />
-            <p className="text-xs text-muted-foreground">
-              A 1:2 ratio means 18g in and 36g out. Used for ratio guidance and the
-              target line in Insights.
+          {!isNewBean && (
+            <p className="max-w-md text-sm text-stone-200 wrap-anywhere">
+              {[beanFields.roaster, beanFields.origin, beanFields.processMethod]
+                .filter(Boolean)
+                .join(" · ") || "Saved bean details"}
             </p>
-          </PopoverContent>
-        </Popover>
-      </div>
-
-      {isNewBean ? (
-        <section className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-xs">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Bean details
-          </h2>
-          <BeanDetailInputs fields={beanFields} setField={setBeanField} showName />
-        </section>
-      ) : (
-        <div className="rounded-xl border border-border bg-card shadow-xs">
-          <div className="flex items-center justify-between gap-3 p-4">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{beanFields.name}</p>
-              <p className="truncate text-xs text-muted-foreground">
-                {[beanFields.roaster, beanFields.origin, beanFields.processMethod]
-                  .filter(Boolean)
-                  .join(" · ") || "Saved bean details"}
-              </p>
-            </div>
-            <span className="shrink-0 text-xs text-muted-foreground">Details reused</span>
-          </div>
+          )}
+        </div>
+        {isNewBean ? (
+          <section className="space-y-4 p-5">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Bean details
+            </h2>
+            <BeanDetailInputs fields={beanFields} setField={setBeanField} showName />
+          </section>
+        ) : (
           <Collapsible>
             <CollapsibleTrigger asChild>
               <button
                 type="button"
-                className="w-full border-t border-border px-4 py-2.5 text-left text-xs font-medium text-primary hover:bg-muted/50"
+                className="flex w-full items-center gap-2 px-4 py-3 text-xs font-semibold text-primary hover:bg-muted/50 md:px-6"
               >
+                <Pencil className="size-3.5" />
                 Edit bean details
               </button>
             </CollapsibleTrigger>
@@ -319,13 +281,50 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
               </div>
             </CollapsibleContent>
           </Collapsible>
-        </div>
-      )}
+        )}
+      </div>
 
-      <section className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-xs">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Recipe
-        </h2>
+      <section className="min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm md:p-6">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+            <Coffee className="size-5 text-primary" />
+            Shot recipe
+          </h2>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-10 shrink-0 bg-card"
+                title="Target brew ratio"
+              >
+                <SlidersHorizontal className="size-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 space-y-2">
+              <Label htmlFor="target-ratio">Target brew ratio</Label>
+              <Input
+                id="target-ratio"
+                type="number"
+                inputMode="decimal"
+                min={1}
+                max={4}
+                step={0.1}
+                value={targetRatio}
+                onChange={(event) => {
+                  const value = parseFloat(event.target.value);
+                  if (Number.isFinite(value)) setTargetRatio(value);
+                }}
+                className="h-10"
+              />
+              <p className="text-xs text-muted-foreground">
+                A 1:2 ratio means 18g in and 36g out. Used for ratio guidance and the
+                target line in Insights.
+              </p>
+            </PopoverContent>
+          </Popover>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <NumberField
             id="dose"
@@ -385,50 +384,60 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
         </div>
       </section>
 
-      <section className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-xs">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Taste
-        </h2>
-        <div className="space-y-3">
-          <div className="flex items-baseline justify-between">
-            <Label htmlFor="score">Score</Label>
-            <span className="tnum text-sm font-semibold">{rating}/10</span>
+      <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6 md:rounded-2xl md:border md:bg-card md:p-6 md:shadow-sm">
+        <section className="min-w-0 space-y-5 rounded-2xl border bg-card p-4 shadow-sm md:flex md:flex-1 md:flex-col md:border-0 md:p-0 md:shadow-none">
+          <h2 className="flex h-10 items-center gap-2 text-lg font-semibold tracking-tight">
+            <Star className="size-5 text-primary" />
+            Tasting
+          </h2>
+          <div className="space-y-3">
+            <div className="flex items-baseline justify-between">
+              <Label htmlFor="score">Score</Label>
+              <span className="tnum rounded-lg bg-accent px-3 py-1 text-lg font-semibold text-primary">{rating}/10</span>
+            </div>
+            <Slider
+              id="score"
+              aria-label="Tasting score"
+              className="py-2 [&_[data-slot=slider-thumb]]:size-5"
+              min={1}
+              max={10}
+              step={1}
+              value={[rating]}
+              onValueChange={([value]) => setRating(value)}
+            />
+            <div aria-hidden="true" className="flex justify-between text-xs text-muted-foreground">
+              <span>1 · Poor</span>
+              <span>10 · Excellent</span>
+            </div>
           </div>
-          <Slider
-            id="score"
-            min={1}
-            max={10}
-            step={1}
-            value={[rating]}
-            onValueChange={([value]) => setRating(value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="tasting-notes">Tasting notes</Label>
-          <Textarea
-            id="tasting-notes"
-            value={tastingNotes}
-            onChange={(event) => setTastingNotes(event.target.value)}
-            placeholder="Sweetness, acidity, body, finish, and flavors"
-            rows={3}
-            className="bg-card"
-          />
-        </div>
-      </section>
+          <div className="flex flex-1 flex-col gap-2">
+            <Label htmlFor="tasting-notes">Tasting notes</Label>
+            <Textarea
+              id="tasting-notes"
+              value={tastingNotes}
+              onChange={(event) => setTastingNotes(event.target.value)}
+              placeholder="Sweetness, acidity, body, finish, and flavors"
+              rows={3}
+              className="min-h-28 flex-1 resize-y bg-card md:field-sizing-fixed"
+            />
+          </div>
+        </section>
 
-      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 bg-gradient-to-t from-background via-background/95 to-transparent px-4 pb-2 pt-4 md:static md:m-0 md:bg-none md:p-0">
-        <Button
-          type="submit"
-          disabled={disabled || isPending}
-          className="h-12 w-full text-[0.95rem] font-semibold shadow-sm"
-        >
-          {isPending ? "Logging…" : "Log Shot"}
-        </Button>
-        {disabled && (
-          <p className="mt-2 text-center text-xs text-muted-foreground">
-            Logging is disabled until the database reconnects.
-          </p>
-        )}
+        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 bg-gradient-to-t from-background via-background/95 to-transparent px-4 pb-2 pt-4 md:static md:m-0 md:bg-none md:p-0">
+          <Button
+            type="submit"
+            disabled={disabled || isPending}
+            className="h-12 w-full text-[0.95rem] font-semibold shadow-sm"
+          >
+            <Plus className="size-5" />
+            {isPending ? "Logging…" : "Log Shot"}
+          </Button>
+          {disabled && (
+            <p className="mt-2 text-center text-xs text-muted-foreground">
+              Logging is disabled until the database reconnects.
+            </p>
+          )}
+        </div>
       </div>
     </form>
   );
@@ -548,7 +557,7 @@ function NumberField({ id, label, value, onChange, min, max, step }: NumberField
         step={step}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="tnum h-11 bg-card"
+        className="tnum h-11 bg-card font-medium md:text-base"
       />
     </div>
   );

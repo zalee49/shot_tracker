@@ -14,8 +14,8 @@ export default async function HistoryPage() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-xl font-semibold tracking-tight">Shot history</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">
+        <h1 className="page-title">Shot history</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Review recipes and compare adjustments shot by shot.
         </p>
       </div>

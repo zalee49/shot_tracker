@@ -53,29 +53,29 @@
 }
 
 :root {
-  --background: #faf7f2;
+  --background: #f8f6f2;
   --foreground: #211d19;
   --card: #ffffff;
   --card-foreground: #211d19;
   --popover: #ffffff;
   --popover-foreground: #211d19;
-  --primary: #8a4b32;
+  --primary: #914522;
   --primary-foreground: #fff8f3;
   --secondary: #f2ebe1;
   --secondary-foreground: #4a3a2e;
   --muted: #f2ede5;
-  --muted-foreground: #71685e;
+  --muted-foreground: #6c625b;
   --accent: #f4eae2;
   --accent-foreground: #6b3a26;
   --destructive: #b0443e;
   --border: #e7e0d6;
   --input: #d8cfc2;
-  --ring: #8a4b32;
+  --ring: #914522;
   --success: #2f6b57;
   --success-soft: #e6f1ec;
   --warning: #a35b16;
   --warning-soft: #faefe0;
-  --chart-1: #2a78d6;
+  --chart-1: #965027;
   --chart-2: #1baf7a;
   --chart-3: #eda100;
   --chart-4: #008300;
@@ -86,12 +86,12 @@
   --radius: 0.625rem;
   --sidebar: #f7f2ea;
   --sidebar-foreground: #211d19;
-  --sidebar-primary: #8a4b32;
+  --sidebar-primary: #914522;
   --sidebar-primary-foreground: #fff8f3;
   --sidebar-accent: #f4eae2;
   --sidebar-accent-foreground: #6b3a26;
   --sidebar-border: #e7e0d6;
-  --sidebar-ring: #8a4b32;
+  --sidebar-ring: #914522;
 }
 
 .dark {
@@ -153,4 +153,34 @@
 
 @utility tnum {
   font-variant-numeric: tabular-nums;
+}
+
+.page-title {
+  font: 500 clamp(2rem, 4vw, 2.5rem)/1.1 Georgia, serif;
+  letter-spacing: -0.045em;
+}
+
+.bean-panel {
+  background: linear-gradient(90deg, #36251e 40%, transparent 68%),
+    url("/highlands.svg") right center / auto 100% no-repeat #36251e;
+}
+
+@media (max-width: 767px) {
+  .bean-panel {
+    background-size: 100%, auto 50px;
+    background-position: center, right bottom;
+    background-image: linear-gradient(90deg, #36251e 52%, transparent), url("/highlands.svg");
+  }
+}
+
+@layer base {
+  button:enabled, [role="slider"] {
+    cursor: pointer;
+  }
+  html {
+    scroll-padding-block: 5rem 9rem;
+  }
+  [data-slot="select-trigger"][data-size="default"] {
+    min-height: 2.75rem;
+  }
 }

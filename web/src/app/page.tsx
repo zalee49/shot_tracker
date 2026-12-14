@@ -11,9 +11,9 @@ export default async function LogShotPage() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-xl font-semibold tracking-tight">Log a new shot</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          Capture the recipe, then add what you tasted.
+        <h1 className="page-title">Log a shot</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Record your recipe and tasting notes.
         </p>
       </div>
       <StatusBanners error={error} skippedRows={skippedRows} />

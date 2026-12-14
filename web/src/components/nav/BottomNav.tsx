@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PencilLine, History, ChartLine } from "lucide-react";
+import { Coffee, History, ChartLine } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { href: "/", label: "Log Shot", icon: PencilLine },
+  { href: "/", label: "Log Shot", icon: Coffee },
   { href: "/history", label: "History", icon: History },
   { href: "/insights", label: "Insights", icon: ChartLine },
 ] as const;
@@ -28,7 +28,7 @@ export function BottomNav() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-medium transition-colors",
-                active ? "text-primary" : "text-muted-foreground",
+                active ? "bg-accent text-primary" : "text-muted-foreground",
               )}
             >
               <Icon className="size-5" strokeWidth={active ? 2.4 : 2} />

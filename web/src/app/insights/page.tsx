@@ -10,8 +10,8 @@ export default async function InsightsPage() {
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-xl font-semibold tracking-tight">Insights</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">
+        <h1 className="page-title">Insights</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           See how each bean responds as you dial it in.
         </p>
       </div>
