@@ -60,23 +60,12 @@ Supabase requests should stay in server components, server actions, or `src/lib/
 
 ## Standing rules
 
-1. **Follow existing project conventions.** Match the surrounding code's style: formatting, naming,
-   structure, import ordering, error handling. Consistency with the existing code beats personal
-   defaults. Prefer clear, explicit names over clever/condensed code. Do not add dependencies,
-   abstractions, or configuration the task did not require.
+The machine-wide behavioral rules (conventions, concise, ask-first, version control) apply here and
+are not restated. Only this project's additions live below.
 
-2. **Be concise, don't over-explain.** Don't explain standard, well-known patterns unless asked.
-   Focus commentary on non-obvious parts or real decisions. If a change is effectively identical to
-   existing code, say "no changes needed". When unsure, say so rather than projecting false
-   confidence.
+1. **Config files needing explicit confirmation here** are `.streamlit/` and any secrets file.
 
-3. **Ask before assuming.** If intent or requirements are unclear, ask before writing code.
-   Implement the simplest thing that could work; don't add unrequested flexibility. Don't modify
-   files or functions outside the current task. Never run destructive commands, never commit without
-   review, and never delete or overwrite config files (`.streamlit/`, secrets) without explicit
-   confirmation. If you notice a security issue, stop and flag it.
-
-4. **Explain code at the requested level** when asked to explain "at level 1/2/3":
+2. **Explain code at the requested level** when asked to explain "at level 1/2/3":
    Level 1 = maximum depth, quoting each line and explaining every piece of syntax plus what the
    line accomplishes; never group lines or skip anything. Level 2 = function/block level: what each
    function/block does, its inputs, outputs, and why it exists — no syntax, no line-by-line.
