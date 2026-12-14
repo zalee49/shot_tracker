@@ -19,6 +19,8 @@ Run primary app commands from `web/`:
 ```bash
 npm run dev       # local app at http://localhost:3000
 npm test          # Vitest unit tests
+npx vitest run <file>   # one test file
+npx tsc --noEmit        # type check only
 npm run lint      # ESLint
 npm run build     # production build and type check
 ```
@@ -57,6 +59,13 @@ Supabase requests should stay in server components, server actions, or `src/lib/
   explicitly added.
 - **Legacy Streamlit** — `coffee_app.py` remains useful for historical behavior comparisons, but new
   fixes should target `web/` unless the user asks otherwise.
+
+## Planning and decisions
+
+- Multi-step plans live in `Roadmap/` and follow the `roadmap` skill. Phase reviews use the
+  `phase-review` skill.
+- Decisions put to the operator use the `inquisition` skill format.
+- Skills live in `.agents/skills/<name>/SKILL.md`; `.claude/skills/<name>` is a symlink to each.
 
 ## Standing rules
 
