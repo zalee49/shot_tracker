@@ -74,7 +74,11 @@ are not restated. Only this project's additions live below.
 
 1. **Config files needing explicit confirmation here** are `.streamlit/` and any secrets file.
 
-2. **Explain code at the requested level** when asked to explain "at level 1/2/3":
+2. **Committing on `main` is fine here** without asking each time. This overrides the global rule
+   because `main` is the only branch and this is a one-person project. Everything else in the global
+   version control rule still applies, including asking before any push.
+
+3. **Explain code at the requested level** when asked to explain "at level 1/2/3":
    Level 1 = maximum depth, quoting each line and explaining every piece of syntax plus what the
    line accomplishes; never group lines or skip anything. Level 2 = function/block level: what each
    function/block does, its inputs, outputs, and why it exists — no syntax, no line-by-line.

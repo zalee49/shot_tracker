@@ -14,7 +14,7 @@ The espresso tracker works, but its rules are scattered: what counts as a valid 
 
 - **Each task is one agent's assignment**, start to commit. List the headings with `rg -n "^### " Roadmap/tamp.md` and read your task to the next heading, this section, the decisions your task cites, the Non-goals appendix, and the **As built** of your `Depends on:` tasks. Nothing else.
 - **Landing a task:** run the test files your task names, then `npm run lint` and `npx tsc --noEmit`, all from `web/`. Flip each `- [ ]` to `- [x]` in the same diff, write **As built**, and commit before the next task. Format and rules: `.agents/skills/roadmap/SKILL.md`.
-- **Commits land on `main`,** the only branch, so each builder needs the operator's go-ahead to commit. Do not create a branch.
+- **Commits land on `main`,** the only branch; `AGENTS.md` allows this without asking. Do not create a branch.
 - **No self-review.** After the commit, stop. The operator chooses who reviews, and when.
 - **Before writing Next.js code,** read the relevant guide in `web/node_modules/next/dist/docs/`, as `web/AGENTS.md` requires.
 - **Phases are ordered by** risk and user payoff. Phase 1 is the write path, where a mistake reaches stored data and where the visible bug is. Phase 2 is the read path.
