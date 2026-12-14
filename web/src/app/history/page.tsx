@@ -12,7 +12,7 @@ export default async function HistoryPage() {
       <div className="mb-5">
         <h1 className="page-title">Shot history</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Review recipes and compare adjustments shot by shot.
+          Changes compare each shot with the previous log for the same bean.
         </p>
       </div>
       <StatusBanners error={error} skippedRows={skippedRows} />

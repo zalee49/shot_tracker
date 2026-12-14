@@ -23,84 +23,98 @@ export function ShotCard({ shot, previousShot, targetRatio }: ShotCardProps) {
   const beanName = shot.bean_name || "Unknown bean";
   const ratio = brewRatio(shot.yield, shot.dose);
   const flag = ratioFlag(shot.yield, shot.dose, targetRatio);
-  const deltas = metricDeltas(shot, previousShot);
-
-  const shortFlag =
-    flag === null ? "—" : flag.status === "on-target" ? "On target" : flag.status === "over" ? "Over" : "Under";
-  const pillClass =
-    flag === null
-      ? "bg-muted text-muted-foreground"
-      : flag.status === "on-target"
-        ? "bg-success-soft text-success"
-        : "bg-warning-soft text-warning";
+  const [dose, yieldDelta, time, score] = metricDeltas(shot, previousShot);
+  const metrics = [
+    ["Dose", dose.value],
+    ["Yield", yieldDelta.value],
+    ["Time", time.value],
+    ["Grind", shot.grind_size || "—"],
+    ["Ratio", formatRatio(ratio)],
+  ];
+  const changes = [dose, yieldDelta, time].flatMap((metric, index) =>
+    metric.direction === "none" ? [] : [`${metrics[index][0]} ${metric.change}`],
+  );
+  if (previousShot?.grind_size && shot.grind_size && previousShot.grind_size !== shot.grind_size) {
+    changes.push(`Grind ${previousShot.grind_size} → ${shot.grind_size}`);
+  }
+  if (
+    previousShot?.temperature != null &&
+    shot.temperature !== null &&
+    previousShot.temperature !== shot.temperature
+  ) {
+    changes.push(`Temp ${previousShot.temperature} → ${shot.temperature}°C`);
+  }
+  if (score.direction !== "none") changes.push(`Score ${score.change}`);
 
   const detailRows: [string, string][] = [
-    ["Grind size", shot.grind_size || "—"],
     ["Adjustments", shot.grind_direction || "—"],
     ["Temperature", shot.temperature !== null ? `${shot.temperature}°C` : "—"],
     [
       "Coffee",
       [shot.roast_level, shot.process_method].filter(Boolean).join(" · ") || "—",
     ],
-    ["Tasting notes", shot.tasting_notes || "—"],
-    ["Roaster", shot.roaster || "—"],
     ["Origin", shot.origin || "—"],
     ["Roast date", shot.roast_date ? displayDate(shot.roast_date) : "—"],
   ];
 
   return (
     <article className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-      <div className="p-4 pb-3">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-          <h3 className="min-w-0 break-words text-[0.925rem] font-semibold">{beanName}</h3>
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {displayDate(shot.date)}
+      <div className="p-3 sm:p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 break-words">
+            <h3 className="font-semibold">{beanName}</h3>
+            <p className="text-xs text-muted-foreground">
+              {displayDate(shot.date)}{shot.roaster && ` · ${shot.roaster}`}
+            </p>
+          </div>
+          <span className="tnum shrink-0 rounded-lg bg-accent px-2.5 py-1 text-sm font-bold text-accent-foreground">
+            {scoreText(shot.rating)}
           </span>
         </div>
-        <div className="grid grid-cols-4 divide-x divide-border rounded-lg border border-border bg-muted/40">
-          {deltas.map((metric) => (
-            <div key={metric.label} className="min-w-0 px-2.5 py-2.5 sm:px-3">
-              <p className="text-[0.62rem] font-semibold uppercase tracking-wide text-muted-foreground">
-                {metric.label}
-              </p>
-              <p className="tnum mt-0.5 truncate text-[1.05rem] font-bold leading-snug">
-                {metric.value}
-              </p>
-              <p
-                className={cn(
-                  "tnum mt-0.5 truncate text-[0.7rem]",
-                  metric.direction === "none" ? "text-muted-foreground" : "text-foreground/70",
-                )}
-              >
-                {metric.change}
-              </p>
+        <dl className="tnum mt-3 grid grid-cols-[1fr_1fr_0.85fr_1fr_1.2fr] divide-x rounded-lg bg-muted/50 py-2">
+          {metrics.map(([label, value]) => (
+            <div key={label} className="min-w-0 px-0.5 text-center">
+              <dt className="text-[0.65rem] font-medium uppercase tracking-wide text-muted-foreground">
+                {label}
+              </dt>
+              <dd className="break-words text-xs font-bold sm:text-base">{value}</dd>
             </div>
           ))}
-        </div>
+        </dl>
+        {shot.tasting_notes && (
+          <p className="mt-3 break-words text-sm italic">“{shot.tasting_notes}”</p>
+        )}
+        <p className="tnum mt-3 break-words text-xs text-muted-foreground">
+          {!previousShot ? "No earlier log for this bean" : changes.length === 0
+            ? "No changes in comparable values"
+            : <>Changes · <span className="font-medium text-foreground">{changes.join(" · ")}</span></>}
+        </p>
       </div>
 
       <Collapsible>
         <CollapsibleTrigger
-          aria-label={`Show details for ${beanName} shot from ${displayDate(shot.date)}`}
-          className="group flex w-full items-center justify-center gap-1 border-t border-border py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+          aria-label={`Details for ${beanName} shot from ${displayDate(shot.date)}`}
+          className="group flex w-full items-center justify-between gap-1 border-t border-border px-3 py-2.5 sm:px-4 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
         >
-          Details
-          <ChevronDown className="size-3.5 transition-transform group-data-[state=open]:rotate-180" />
+          <span className={cn(
+            flag?.status === "on-target" && "text-success",
+            flag && flag.status !== "on-target" && "text-warning",
+          )}>
+            {flag === null ? "Ratio unavailable" : flag.status === "on-target"
+              ? "On target" : flag.status === "over" ? "Above target" : "Below target"}
+          </span>
+          <span className="flex items-center gap-1">
+            Details
+            <ChevronDown className="size-3.5 transition-transform group-data-[state=open]:rotate-180" />
+          </span>
         </CollapsibleTrigger>
         <CollapsibleContent>
           <div className="border-t border-border p-4">
-            <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <span
-                className={cn(
-                  "inline-flex min-h-6 items-center rounded-full px-2.5 text-xs font-semibold",
-                  pillClass,
-                )}
-              >
-                {shortFlag}
-              </span>
-              <span className="tnum text-sm font-semibold">{formatRatio(ratio)}</span>
-              <span className="text-sm text-muted-foreground">{scoreText(shot.rating)}</span>
-            </div>
+            {flag && flag.status !== "on-target" && (
+              <p className="mb-3 text-sm font-medium">
+                Target {formatRatio(targetRatio)} · {flag.message}
+              </p>
+            )}
             <dl className="grid grid-cols-[7.5rem_1fr] gap-x-4 gap-y-2 text-sm">
               {detailRows.map(([label, value]) => (
                 <div key={label} className="contents">
