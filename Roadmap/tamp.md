@@ -19,8 +19,8 @@ The espresso tracker works, but its rules are scattered: what counts as a valid 
 - **Before writing Next.js code,** read the relevant guide in `web/node_modules/next/dist/docs/`, as `web/AGENTS.md` requires.
 - **Phases are ordered by** risk and user payoff. Phase 1 is the write path, where a mistake reaches stored data and where the visible bug is. Phase 2 is the read path.
 - **Tasks run strictly in order.** Each one edits a file the previous one changed. The shared file and the interface are written out in both tasks.
-- **Where numbers come from:** reading `web/src` and running `npm test` at commit `14b4b3a` on 2026-12-14. Nothing was measured against the live database.
-- **Symbols, not line numbers.** A restyle was being edited in the working tree when this was written, so line numbers would already be wrong.
+- **Where numbers come from:** reading `web/src` and running `npm test` at commit `14b4b3a` on 2026-12-14. The live database was only read, on 2026-12-14: 64 shots, none with a blank roast date.
+- **Symbols, not line numbers.** The form was restyled while this was being written, and each task moves code the next one reads.
 
 ---
 
@@ -30,7 +30,7 @@ The espresso tracker works, but its rules are scattered: what counts as a valid 
 
 - **Proposed:** Leave the field blank when the date is not known, for a new bean or a saved one, and save it as unknown (`null`). Stop filling in today's date.
 - **Evidence:** `beanFieldsFrom` in `LogShotForm.tsx` fills in today when a saved bean has no roast date, inside a collapsed section, so a made-up date is stored without being seen. If the field is cleared instead, the server refuses the shot with "Some fields are invalid". `Shot.roast_date` already allows `null` and `ShotCard` shows it as "—". How many stored shots carry a made-up date is unknown.
-- **Decision and rationale:** Accepted by the operator, 2026-12-14. It stops made-up dates and the unexplained refusal without slowing down logging. It depends on the column accepting `NULL`, which TP1.1 checks first.
+- **Decision and rationale:** Accepted by the operator, 2026-12-14. It stops made-up dates and the unexplained refusal without slowing down logging. The column accepts `NULL` (checked 2026-12-14).
 
 ### TP-D2 — Database error text stays on the server
 
@@ -71,7 +71,7 @@ Medium effort. A refused shot names the field to fix, and a failed save says whe
 
 ### TP1.1 [boundary] — Put every shot intake rule in one module
 
-- **Parallel:** nothing. **Depends on:** TP-D1; the restyle of `LogShotForm.tsx` being committed or dropped by the operator (check with `git status --short`; if that file is modified, stop and say so).
+- **Parallel:** nothing. **Depends on:** TP-D1. The restyle of `LogShotForm.tsx` landed in `c8e8d1a`; if `git status --short` shows that file modified again, stop and say so.
 - **Reachability:** ui — the Log Shot form at `/`.
 - **Builds:** A log form that tells you which field to fix, with the form and the server following the same rules.
 - **What exists.**
@@ -89,7 +89,7 @@ Medium effort. A refused shot names the field to fix, and a failed save says whe
   - Last shot, used for prefill — stored row. Number missing or out of range: the default is shown (18, 36, 28, 93).
   - Saved bean, used for prefill — stored row. Unknown roast level, process method or roast date: left blank, never guessed.
 - **What to build.**
-  - [ ] Before any code, the operator confirms in the Supabase table editor that `shots.roast_date` accepts `NULL`. If it does not, stop: TP-D1 has to be reopened.
+  - [x] Confirm that `shots.roast_date` accepts `NULL`. Checked in the Supabase dashboard on 2026-12-14: `text`, nullable, as is every column except `id`.
   - [ ] In `constants.ts`, add `RECIPE_LIMITS` with `{ min, max, step }` for `dose` (0.1, 30, 0.1), `yield` (0.1, 100, 0.1), `brew_time` (1, 120, 1), `temperature` (80, 100, 0.5) and `rating` (1, 10, 1). Move `NewShotRow` to `lib/shots.ts`. `normalizeShot` takes its rating bounds from `RECIPE_LIMITS`; its other bounds stay loose on purpose, so old rows remain visible.
   - [ ] Create `web/src/lib/intake.ts`, importable from client and server, with exactly this interface:
 
