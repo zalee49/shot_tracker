@@ -145,7 +145,7 @@ Medium effort. A refused shot names the field to fix, and a failed save says whe
   - Shot list — Supabase. Any failed read: empty list plus an error. Body is not a list: "The database returned an unexpected response." Unreadable row: skipped and counted.
   - Delete confirmation — Supabase. Anything but exactly the requested id, including an unreadable body: "The database did not confirm that exactly one shot was deleted."
 - **What to build.**
-  - [ ] One private request function in `supabase.ts` that owns config, headers and timeout. Keep the three exported names. None of them throws, and `error` is `null` on success:
+  - [x] One private request function in `supabase.ts` that owns config, headers and timeout. Keep the three exported names. None of them throws, and `error` is `null` on success:
 
     ```ts
     export function fetchShots(): Promise<{ shots: Shot[]; skippedRows: number; error: string | null }>;
@@ -153,14 +153,15 @@ Medium effort. A refused shot names the field to fix, and a failed save says whe
     export function removeShot(shotId: number): Promise<{ error: string | null }>;
     ```
 
-  - [ ] Copy for a definite failure: "Could not load shots from the database.", "Could not log the shot. Check the database connection and permissions.", "Could not delete the shot. Check the database connection and permissions."
-  - [ ] Copy for an unknown outcome: "The database did not answer, so this shot may or may not have been saved. Check History before logging it again." and "The database did not answer, so this shot may or may not have been deleted. Reload History to check."
-  - [ ] On failure, `console.error` the operation, the status and the database's message. Never log the key, the headers or the shot.
-  - [ ] Remove the duplicate row check in `fetchShots`. Leave the pages as they are.
-  - [ ] In `actions/shots.ts`, drop the `try`/`catch` and share one private function for the three `revalidatePath` calls. `ActionResult` does not change.
-  - [ ] Boundary self-probe: no path retries a save, and the request bodies and query strings match the old ones.
+  - [x] Copy for a definite failure: "Could not load shots from the database.", "Could not log the shot. Check the database connection and permissions.", "Could not delete the shot. Check the database connection and permissions."
+  - [x] Copy for an unknown outcome: "The database did not answer, so this shot may or may not have been saved. Check History before logging it again." and "The database did not answer, so this shot may or may not have been deleted. Reload History to check."
+  - [x] On failure, `console.error` the operation, the status and the database's message. Never log the key, the headers or the shot.
+  - [x] Remove the duplicate row check in `fetchShots`. Leave the pages as they are.
+  - [x] In `actions/shots.ts`, drop the `try`/`catch` and share one private function for the three `revalidatePath` calls. `ActionResult` does not change.
+  - [x] Boundary self-probe: no path retries a save, and the request bodies and query strings match the old ones.
 - **Tests.** Extend `web/src/lib/__tests__/supabase.test.ts`, which covers only missing config, with a stubbed `fetch`: one case per distinct Inputs result, plus success for all three operations. Update the mocks in `web/src/actions/__tests__/shots.test.ts` to the new shapes. Run `npx vitest run src/lib/__tests__/supabase.test.ts src/actions/__tests__/shots.test.ts`.
 - **Acceptance:** With a stubbed timeout, `createShot` returns the "may or may not have been saved" message. With stubbed 4xx database text, that text is absent from the returned error.
+- **As built:** Claude Opus 5.5, 2026-12-14. Interface as planned. A network failure logs only the error's name and code, because an invalid-header error quotes the key. A shot list whose body cannot be parsed now reports "unexpected response" instead of "could not load". Next.js's own build-time signal is passed on with `unstable_rethrow`, so a build does not log false database failures; a running page never sees it. Checks: the two test files, lint, `tsc`, production build. Acceptance was checked in the local app against a fake local database that refused, errored and timed out.
 
 ### Phase 1 review
 
