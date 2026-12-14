@@ -128,7 +128,7 @@ Medium effort. A refused shot names the field to fix, and a failed save says whe
   - [x] Boundary self-probe: the stored row has the same 15 columns and formats as before, apart from `roast_date` now being allowed to be `null`.
 - **Tests.** New `web/src/lib/__tests__/intake.test.ts`; nothing covers prefill or field messages today. One case per distinct Inputs result, both ends of each range, step snapping, `withBean`, `nextDraft`, and one full valid row. In `web/src/actions/__tests__/shots.test.ts`, move the existing rejection case to the new signature and add one that a valid draft reaches `insertShot` as the expected row. Run `npx vitest run src/lib/__tests__/intake.test.ts src/actions/__tests__/shots.test.ts`.
 - **Acceptance:** In the local app, blanking the dose and pressing Log Shot shows the dose message and sends no request. The operator's next real shot then appears correctly in History.
-- **As built:** Claude Opus 5.5, 2026-12-14. Interface as planned. Brew time with a decimal is now refused instead of rounded. Checks: the two test files, lint, `tsc`. Acceptance was checked in the local app against a fake local database: a blank dose showed its message and sent no request, and a valid shot stored all 15 columns. Still open: the operator's next real shot appearing in History.
+- **As built:** Claude Opus 5.5, 2026-12-14. Interface as planned. Brew time with a decimal is now refused instead of rounded. Checks: the two test files, lint, `tsc`. Acceptance was checked in the local app against a fake local database: a blank dose showed its message and sent no request, and a valid shot stored all 15 columns. Still open: the operator's next real shot appearing in History. Review fix F1 (2026-12-14): the root `AGENTS.md` server-actions bullet now says `src/lib/intake.ts` owns the shot creation rules and `actions/shots.ts` enforces them.
 
 ### TP1.2 [boundary] — Make every database failure report the same way
 
@@ -165,7 +165,8 @@ Medium effort. A refused shot names the field to fix, and a failed save says whe
 
 ### Phase 1 review
 
-- [ ] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 1 where one is available.
+- [x] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 1 where one is available.
+  - Reviewed 2026-12-14 by DeepSeek V4.1 Flash: grade A, F1 fixed; open: operator's next real shot appearing in History.
 
 ---
 
