@@ -9,16 +9,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  SERIES_COLORS,
-  SCORE_DOMAIN,
-  beanStats,
-  beanTrend,
-  ratioScorePoints,
-} from "@/lib/insights";
+import { formatRatio } from "@/lib/coaching";
+import { beanInsights } from "@/lib/insights";
 import { entriesForBean, findBean, type Bean, type LogEntry } from "@/lib/shotLog";
 import { useTargetRatio } from "@/lib/useTargetRatio";
-import { ChartCard } from "./chart-theme";
+import { ChartCard, SCORE_DOMAIN, SERIES_COLORS } from "./chart-theme";
 import { RatioScoreScatter } from "./RatioScoreScatter";
 import { TrendChart } from "./TrendChart";
 
@@ -35,25 +30,13 @@ export function InsightsView({ entries, beans }: InsightsViewProps) {
     [beans, selectedBean],
   );
 
-  const beanShots = useMemo(
-    () => entriesForBean(entries, activeBean).map((entry) => entry.shot),
+  const insights = useMemo(
+    () => beanInsights(entriesForBean(entries, activeBean).map((entry) => entry.shot)),
     [entries, activeBean],
   );
-  const stats = useMemo(() => beanStats(beanShots), [beanShots]);
+  const { averageScore, trends, ratioVsScore } = insights;
   const beanIndex = beans.findIndex((bean) => bean.name === activeBean);
   const beanColor = SERIES_COLORS[Math.max(beanIndex, 0) % SERIES_COLORS.length];
-
-  const ratioTrend = useMemo(() => beanTrend(beanShots, "ratio", true), [beanShots]);
-  const timeTrend = useMemo(() => beanTrend(beanShots, "brew_time"), [beanShots]);
-  const ratingTrend = useMemo(() => beanTrend(beanShots, "rating", true), [beanShots]);
-  const grindTrend = useMemo(() => beanTrend(beanShots, "grind"), [beanShots]);
-  const scatterPoints = useMemo(() => ratioScorePoints(beanShots), [beanShots]);
-
-  const hasTrendData =
-    ratioTrend.length > 0 ||
-    timeTrend.length > 0 ||
-    ratingTrend.length > 0 ||
-    grindTrend.length > 0;
 
   return (
     <div className="space-y-4">
@@ -74,12 +57,15 @@ export function InsightsView({ entries, beans }: InsightsViewProps) {
       </div>
 
       <div className="grid grid-cols-3 gap-2.5">
-        <StatTile label="Shots logged" value={String(stats.shotCount)} />
-        <StatTile label="Average score" value={stats.avgRating} />
-        <StatTile label="Average ratio" value={stats.avgRatio} />
+        <StatTile label="Shots logged" value={String(insights.shotCount)} />
+        <StatTile
+          label="Average score"
+          value={averageScore === null ? "—" : `${averageScore.toFixed(1)} / 10`}
+        />
+        <StatTile label="Average ratio" value={formatRatio(insights.averageRatio)} />
       </div>
 
-      {!hasTrendData ? (
+      {!insights.hasTrends ? (
         <div className="rounded-xl border border-dashed border-input bg-card px-4 py-10 text-center text-sm text-muted-foreground">
           No valid recipe data is available for {activeBean} yet.
         </div>
@@ -92,20 +78,20 @@ export function InsightsView({ entries, beans }: InsightsViewProps) {
             <div className="space-y-5">
               <TrendChart
                 title="Brew ratio"
-                points={ratioTrend}
+                points={trends.ratio}
                 color={beanColor}
                 format={(value) => value.toFixed(2)}
                 showRolling
               />
               <TrendChart
                 title="Brew time (s)"
-                points={timeTrend}
+                points={trends.brewTime}
                 color={beanColor}
                 format={(value) => value.toFixed(0)}
               />
               <TrendChart
                 title="Score"
-                points={ratingTrend}
+                points={trends.score}
                 color={beanColor}
                 format={(value) => String(Math.round(value * 10) / 10)}
                 showRolling
@@ -113,19 +99,19 @@ export function InsightsView({ entries, beans }: InsightsViewProps) {
               />
               <TrendChart
                 title="Grind size"
-                points={grindTrend}
+                points={trends.grind}
                 color={beanColor}
                 format={(value) => String(Math.round(value * 100) / 100)}
               />
             </div>
           </ChartCard>
 
-          {scatterPoints.length > 0 && (
+          {ratioVsScore.length > 0 && (
             <ChartCard
               title="Brew ratio vs. score"
               caption={`Each point is a ${activeBean} shot — look for the ratio that clusters with your highest scores.`}
             >
-              <RatioScoreScatter points={scatterPoints} targetRatio={targetRatio} />
+              <RatioScoreScatter points={ratioVsScore} targetRatio={targetRatio} />
             </ChartCard>
           )}
         </>

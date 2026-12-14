@@ -9,8 +9,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatChartDate, type TrendPoint } from "@/lib/insights";
-import { AXIS_TICK, ChartTooltipCard, GRID_PROPS, timeAxisProps } from "./chart-theme";
+import type { TrendPoint } from "@/lib/insights";
+import {
+  AXIS_TICK,
+  ChartTooltipCard,
+  GRID_PROPS,
+  formatChartDate,
+  timeAxisProps,
+} from "./chart-theme";
 
 interface TrendChartProps {
   title: string;

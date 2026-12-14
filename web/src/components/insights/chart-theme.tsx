@@ -1,6 +1,19 @@
 "use client";
 
-import { formatChartDate } from "@/lib/insights";
+import { RECIPE_LIMITS } from "@/lib/constants";
+
+export const SERIES_COLORS = [
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
+  "var(--chart-7)",
+  "var(--chart-8)",
+] as const;
+
+export const SCORE_DOMAIN = [RECIPE_LIMITS.rating.min, RECIPE_LIMITS.rating.max] as const;
 
 export const AXIS_TICK = {
   fill: "var(--muted-foreground)",
@@ -12,6 +25,11 @@ export const GRID_PROPS = {
   strokeDasharray: "0",
   vertical: false,
 } as const;
+
+export function formatChartDate(ms: number): string {
+  const date = new Date(ms);
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
 
 export function timeAxisProps() {
   return {

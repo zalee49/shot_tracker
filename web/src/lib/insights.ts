@@ -2,69 +2,10 @@ import { brewRatio } from "./coaching";
 import { parseGrindSize } from "./grind";
 import type { Shot } from "./shots";
 
-export const SERIES_COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-  "var(--chart-6)",
-  "var(--chart-7)",
-  "var(--chart-8)",
-] as const;
-
-export const SCORE_DOMAIN = [1, 10] as const;
-
-export function dateMs(date: string | null): number | null {
-  if (!date) return null;
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(year, month - 1, day).getTime();
-}
-
 export interface TrendPoint {
   dateMs: number;
-  bean: string;
   value: number;
   rolling?: number;
-}
-
-function withRolling(points: TrendPoint[]): TrendPoint[] {
-  return points.map((point, index) => {
-    const window = points.slice(Math.max(0, index - 2), index + 1);
-    const rolling = window.reduce((sum, p) => sum + p.value, 0) / window.length;
-    return { ...point, rolling };
-  });
-}
-
-/** Oldest-first trend points for one metric of one bean's shots. */
-export function beanTrend(
-  beanShots: Shot[],
-  metric: "ratio" | "brew_time" | "rating" | "grind",
-  rolling = false,
-): TrendPoint[] {
-  const points: TrendPoint[] = [];
-  for (const shot of [...beanShots].reverse()) {
-    const ms = dateMs(shot.date);
-    if (ms === null) continue;
-    let value: number | null;
-    switch (metric) {
-      case "ratio":
-        value = brewRatio(shot.yield, shot.dose);
-        break;
-      case "brew_time":
-        value = shot.brew_time;
-        break;
-      case "rating":
-        value = shot.rating;
-        break;
-      case "grind":
-        value = parseGrindSize(shot.grind_size);
-        break;
-    }
-    if (value === null) continue;
-    points.push({ dateMs: ms, bean: shot.bean_name, value });
-  }
-  return rolling && points.length >= 3 ? withRolling(points) : points;
 }
 
 export interface ScatterPoint {
@@ -73,43 +14,86 @@ export interface ScatterPoint {
   rating: number;
 }
 
-/** One point per shot that has both a brew ratio and a score. */
-export function ratioScorePoints(beanShots: Shot[]): ScatterPoint[] {
-  const points: ScatterPoint[] = [];
-  for (const shot of beanShots) {
-    const ms = dateMs(shot.date);
-    const ratio = brewRatio(shot.yield, shot.dose);
-    if (ms === null || ratio === null || shot.rating === null) continue;
-    points.push({ dateMs: ms, ratio, rating: shot.rating });
-  }
-  return points;
-}
-
-export interface BeanStats {
+export interface BeanInsights {
   shotCount: number;
-  avgRating: string;
-  avgRatio: string;
-}
-
-export function beanStats(beanShots: Shot[]): BeanStats {
-  const ratings = beanShots
-    .map((shot) => shot.rating)
-    .filter((rating): rating is number => rating !== null && rating !== 0);
-  const ratios = beanShots
-    .map((shot) => brewRatio(shot.yield, shot.dose))
-    .filter((ratio): ratio is number => ratio !== null);
-  return {
-    shotCount: beanShots.length,
-    avgRating: ratings.length
-      ? `${(ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1)} / 10`
-      : "—",
-    avgRatio: ratios.length
-      ? `${(ratios.reduce((a, b) => a + b, 0) / ratios.length).toFixed(2)}:1`
-      : "—",
+  averageScore: number | null;
+  averageRatio: number | null;
+  trends: {
+    ratio: TrendPoint[];
+    brewTime: TrendPoint[];
+    score: TrendPoint[];
+    grind: TrendPoint[];
   };
+  ratioVsScore: ScatterPoint[];
+  hasTrends: boolean;
 }
 
-export function formatChartDate(ms: number): string {
-  const date = new Date(ms);
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+interface DatedShot {
+  dateMs: number;
+  shot: Shot;
+}
+
+function dateMs(date: string): number {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(year, month - 1, day).getTime();
+}
+
+/** Shots that have a date, oldest first; shots from the same day go in the order they were logged. */
+function datedOldestFirst(shots: Shot[]): DatedShot[] {
+  return shots
+    .flatMap((shot) => (shot.date ? [{ dateMs: dateMs(shot.date), shot }] : []))
+    .sort((a, b) => a.dateMs - b.dateMs || (a.shot.id ?? -1) - (b.shot.id ?? -1));
+}
+
+function shotRatio(shot: Shot): number | null {
+  return brewRatio(shot.yield, shot.dose);
+}
+
+function average(values: (number | null)[]): number | null {
+  const known = values.filter((value): value is number => value !== null);
+  if (known.length === 0) return null;
+  return known.reduce((sum, value) => sum + value, 0) / known.length;
+}
+
+function trend(shots: DatedShot[], valueOf: (shot: Shot) => number | null): TrendPoint[] {
+  return shots.flatMap(({ dateMs, shot }) => {
+    const value = valueOf(shot);
+    return value === null ? [] : [{ dateMs, value }];
+  });
+}
+
+/** Add a 3-shot rolling average once there are three points; the first two average what exists so far. */
+function withRolling(points: TrendPoint[]): TrendPoint[] {
+  if (points.length < 3) return points;
+  return points.map((point, index) => {
+    const window = points.slice(Math.max(0, index - 2), index + 1);
+    const rolling = window.reduce((sum, p) => sum + p.value, 0) / window.length;
+    return { ...point, rolling };
+  });
+}
+
+/** Averages and chart points for one bean's shots, given in any order. */
+export function beanInsights(shots: Shot[]): BeanInsights {
+  const dated = datedOldestFirst(shots);
+  const trends = {
+    ratio: withRolling(trend(dated, shotRatio)),
+    brewTime: trend(dated, (shot) => shot.brew_time),
+    score: withRolling(trend(dated, (shot) => shot.rating)),
+    grind: trend(dated, (shot) => parseGrindSize(shot.grind_size)),
+  };
+
+  const ratioVsScore = dated.flatMap(({ dateMs, shot }) => {
+    const ratio = shotRatio(shot);
+    return ratio === null || shot.rating === null ? [] : [{ dateMs, ratio, rating: shot.rating }];
+  });
+
+  return {
+    shotCount: shots.length,
+    averageScore: average(shots.map((shot) => shot.rating)),
+    averageRatio: average(shots.map(shotRatio)),
+    trends,
+    // Newest first, so where dots overlap the oldest shot is drawn on top, as it always has been.
+    ratioVsScore: ratioVsScore.reverse(),
+    hasTrends: Object.values(trends).some((points) => points.length > 0),
+  };
 }

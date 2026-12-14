@@ -226,7 +226,7 @@ Medium effort. The pages stop carrying rules of their own, and the averages and 
   - Date — missing: counted and averaged, but left off every chart.
   - Score, yield, dose, brew time or grind — missing or unreadable: left out of that average or chart only. A zero dose gives no ratio.
 - **What to build.**
-  - [ ] Reduce `lib/insights.ts` to this interface:
+  - [x] Reduce `lib/insights.ts` to this interface:
 
     ```ts
     export interface TrendPoint { dateMs: number; value: number; rolling?: number }
@@ -242,12 +242,13 @@ Medium effort. The pages stop carrying rules of their own, and the averages and 
     export function beanInsights(shots: Shot[]): BeanInsights;
     ```
 
-  - [ ] Sort trend points oldest first by date, then by id. Today they follow id only, so this differs only if a shot was stored with an earlier date than the one before it.
-  - [ ] Keep the rolling rule: ratio and score only, once there are three points, with the first two points averaging what exists so far.
-  - [ ] Move `formatChartDate`, `SERIES_COLORS` and `SCORE_DOMAIN` to `components/insights/chart-theme.tsx`, with `SCORE_DOMAIN` taken from `RECIPE_LIMITS.rating`.
-  - [ ] `InsightsView` makes one `beanInsights` call and keeps only bean choice, colours, number formats and layout. The displayed text stays the same: "6.5 / 10", "2.00:1", and "—" when there is no average.
+  - [x] Sort trend points oldest first by date, then by id. Today they follow id only, so this differs only if a shot was stored with an earlier date than the one before it.
+  - [x] Keep the rolling rule: ratio and score only, once there are three points, with the first two points averaging what exists so far.
+  - [x] Move `formatChartDate`, `SERIES_COLORS` and `SCORE_DOMAIN` to `components/insights/chart-theme.tsx`, with `SCORE_DOMAIN` taken from `RECIPE_LIMITS.rating`.
+  - [x] `InsightsView` makes one `beanInsights` call and keeps only bean choice, colours, number formats and layout. The displayed text stays the same: "6.5 / 10", "2.00:1", and "—" when there is no average.
 - **Tests.** New `web/src/lib/__tests__/insights.test.ts` covering each Inputs result, shuffled input, same-day ordering and the rolling rule. Remove the `SCORE_DOMAIN` case from `logic.test.ts`. Run `npx vitest run src/lib/__tests__/insights.test.ts src/lib/__tests__/logic.test.ts`.
 - **Acceptance:** `/insights` shows the same three tiles and five charts for the same bean before and after the change.
+- **As built:** Claude Opus 5.5, 2026-12-14. Interface as planned. `ratioVsScore` is newest first, unlike the trends, so overlapping dots stack as before. Checks: the two test files, lint, `tsc`, production build. Acceptance was checked against a fake local database: for every bean, `/insights` rendered the same tiles and chart markup as the code before Phase 2.
 
 ### Phase 2 review
 

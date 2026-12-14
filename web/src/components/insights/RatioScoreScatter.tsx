@@ -10,8 +10,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { SCORE_DOMAIN, formatChartDate, type ScatterPoint } from "@/lib/insights";
-import { AXIS_TICK, ChartTooltipCard, GRID_PROPS } from "./chart-theme";
+import type { ScatterPoint } from "@/lib/insights";
+import {
+  AXIS_TICK,
+  ChartTooltipCard,
+  GRID_PROPS,
+  SCORE_DOMAIN,
+  formatChartDate,
+} from "./chart-theme";
 
 interface RatioScoreScatterProps {
   points: ScatterPoint[];

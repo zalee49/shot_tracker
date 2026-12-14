@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { brewRatio, ratioFlag } from "../coaching";
 import { metricDeltas } from "../deltas";
 import { parseGrindSize } from "../grind";
-import { SCORE_DOMAIN } from "../insights";
 import {
   coerceNumber,
   normalizeDate,
@@ -90,12 +89,6 @@ describe("normalization (port of normalize_shot)", () => {
     });
     expect(normalizeShot("nope")).toBeNull();
     expect(normalizeShot(null)).toBeNull();
-  });
-});
-
-describe("insights series", () => {
-  it("uses the stored score range for score charts", () => {
-    expect(SCORE_DOMAIN).toEqual([1, 10]);
   });
 });
 
