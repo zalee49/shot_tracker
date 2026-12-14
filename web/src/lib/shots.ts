@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RECIPE_LIMITS } from "./constants";
 
 export interface Shot {
   id: number | null;
@@ -18,6 +19,8 @@ export interface Shot {
   rating: number | null;
   tasting_notes: string;
 }
+
+export type NewShotRow = Omit<Shot, "id">;
 
 export function normalizeText(value: unknown): string {
   if (value === null || value === undefined) return "";
@@ -84,7 +87,11 @@ export function normalizeShot(row: unknown): Shot | null {
     grind_size: normalizeText(record.grind_size),
     grind_direction: normalizeText(record.grind_direction),
     temperature: coerceNumber(record.temperature),
-    rating: coerceNumber(record.rating, { minimum: 1, maximum: 10, integer: true }),
+    rating: coerceNumber(record.rating, {
+      minimum: RECIPE_LIMITS.rating.min,
+      maximum: RECIPE_LIMITS.rating.max,
+      integer: true,
+    }),
     tasting_notes: normalizeText(record.tasting_notes),
   };
 }

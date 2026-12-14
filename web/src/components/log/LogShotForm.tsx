@@ -26,16 +26,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { createShot, type ShotInput } from "@/actions/shots";
-import { ratioFlag } from "@/lib/coaching";
-import { PROCESS_METHODS, ROAST_LEVELS } from "@/lib/constants";
-import type { Shot } from "@/lib/shots";
+import { createShot } from "@/actions/shots";
+import { brewRatio, formatRatio, ratioFlag } from "@/lib/coaching";
+import { PROCESS_METHODS, RECIPE_LIMITS, ROAST_LEVELS } from "@/lib/constants";
+import { checkShot, nextDraft, startDraft, withBean, type ShotDraft } from "@/lib/intake";
+import { coerceNumber, type Shot } from "@/lib/shots";
 import { useTargetRatio } from "@/lib/useTargetRatio";
 import { AdjustmentChips } from "./AdjustmentChips";
 import { RatioCoach } from "./RatioCoach";
 
 const NEW_BEAN = "__new__";
-const DEFAULT_SCORE = 6;
 
 interface SavedBean {
   name: string;
@@ -48,14 +48,7 @@ interface LogShotFormProps {
   disabled: boolean;
 }
 
-interface BeanFields {
-  name: string;
-  roaster: string;
-  origin: string;
-  roastLevel: string;
-  processMethod: string;
-  roastDate: string;
-}
+type SetField = <Key extends keyof ShotDraft>(key: Key, value: ShotDraft[Key]) => void;
 
 function todayISO(): string {
   const now = new Date();
@@ -66,50 +59,6 @@ function todayISO(): string {
   ].join("-");
 }
 
-function beanFieldsFrom(bean: SavedBean | null): BeanFields {
-  if (!bean) {
-    return {
-      name: "",
-      roaster: "",
-      origin: "",
-      roastLevel: "Light",
-      processMethod: "Washed",
-      roastDate: todayISO(),
-    };
-  }
-  const { shot } = bean;
-  return {
-    name: bean.name,
-    roaster: shot.roaster,
-    origin: shot.origin,
-    roastLevel: ROAST_LEVELS.includes(shot.roast_level as (typeof ROAST_LEVELS)[number])
-      ? shot.roast_level
-      : "Light",
-    processMethod: PROCESS_METHODS.includes(
-      shot.process_method as (typeof PROCESS_METHODS)[number],
-    )
-      ? shot.process_method
-      : "Washed",
-    roastDate: shot.roast_date ?? todayISO(),
-  };
-}
-
-function defaultNumber(
-  value: number | null,
-  fallback: number,
-  minimum: number,
-  maximum: number,
-): string {
-  const number = value ?? fallback;
-  return String(Math.min(Math.max(number, minimum), maximum));
-}
-
-function parseInput(value: string): number | null {
-  if (value.trim() === "") return null;
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
-}
-
 export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -117,114 +66,43 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
 
   const initialBean = beans.length > 0 ? beans[0] : null;
   const [beanChoice, setBeanChoice] = useState(initialBean ? initialBean.name : NEW_BEAN);
-  const [beanFields, setBeanFields] = useState<BeanFields>(() => beanFieldsFrom(initialBean));
-
-  const [dose, setDose] = useState(() => defaultNumber(lastShot?.dose ?? null, 18, 0, 30));
-  const [yieldG, setYieldG] = useState(() => defaultNumber(lastShot?.yield ?? null, 36, 0, 100));
-  const [brewTime, setBrewTime] = useState(() =>
-    defaultNumber(lastShot?.brew_time ?? null, 28, 0, 120),
-  );
-  const [temperature, setTemperature] = useState(() =>
-    defaultNumber(lastShot?.temperature ?? null, 93, 80, 100),
-  );
-  const [grindSize, setGrindSize] = useState(lastShot?.grind_size ?? "");
-  const [adjustments, setAdjustments] = useState<string[]>([]);
-  const [rating, setRating] = useState(DEFAULT_SCORE);
-  const [tastingNotes, setTastingNotes] = useState("");
+  const [draft, setDraft] = useState(() => startDraft(lastShot, initialBean?.shot ?? null));
 
   const isNewBean = beanChoice === NEW_BEAN;
 
   function handleBeanChange(choice: string) {
     setBeanChoice(choice);
     const bean = choice === NEW_BEAN ? null : beans.find((b) => b.name === choice) ?? null;
-    setBeanFields(beanFieldsFrom(bean));
+    setDraft((current) => withBean(current, bean?.shot ?? null));
   }
 
-  function setBeanField<Key extends keyof BeanFields>(key: Key, value: BeanFields[Key]) {
-    setBeanFields((fields) => ({ ...fields, [key]: value }));
-  }
+  const setField: SetField = (key, value) => {
+    setDraft((current) => ({ ...current, [key]: value }));
+  };
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
 
-    const doseValue = parseInput(dose);
-    const yieldValue = parseInput(yieldG);
-    const brewTimeValue = parseInput(brewTime);
-    const temperatureValue = parseInput(temperature);
-    if (!beanFields.name.trim()) {
-      toast.error("Add a bean name before logging this shot.");
+    const date = todayISO();
+    const checked = checkShot(draft, date);
+    if (!checked.ok) {
+      toast.error(checked.error);
       return;
     }
-    if (doseValue === null || doseValue <= 0) {
-      toast.error("Dose must be greater than zero.");
-      return;
-    }
-    if (doseValue > 30) {
-      toast.error("Dose must be 30g or less.");
-      return;
-    }
-    if (yieldValue === null || yieldValue <= 0) {
-      toast.error("Yield must be greater than zero.");
-      return;
-    }
-    if (yieldValue > 100) {
-      toast.error("Yield must be 100g or less.");
-      return;
-    }
-    if (brewTimeValue === null || brewTimeValue <= 0) {
-      toast.error("Brew time must be greater than zero.");
-      return;
-    }
-    const roundedBrewTime = Math.round(brewTimeValue);
-    if (roundedBrewTime <= 0) {
-      toast.error("Brew time must be at least 1 second.");
-      return;
-    }
-    if (roundedBrewTime > 120) {
-      toast.error("Brew time must be 120 seconds or less.");
-      return;
-    }
-    if (temperatureValue === null) {
-      toast.error("Add a valid brew temperature before logging this shot.");
-      return;
-    }
-    if (temperatureValue < 80 || temperatureValue > 100) {
-      toast.error("Brew temperature must be between 80°C and 100°C.");
-      return;
-    }
-
-    const input: ShotInput = {
-      date: todayISO(),
-      bean_name: beanFields.name,
-      roaster: beanFields.roaster,
-      origin: beanFields.origin,
-      roast_level: beanFields.roastLevel as ShotInput["roast_level"],
-      process_method: beanFields.processMethod as ShotInput["process_method"],
-      roast_date: beanFields.roastDate,
-      dose: doseValue,
-      yield: yieldValue,
-      brew_time: roundedBrewTime,
-      grind_size: grindSize,
-      grind_direction: adjustments as ShotInput["grind_direction"],
-      temperature: temperatureValue,
-      rating,
-      tasting_notes: tastingNotes,
-    };
+    const { row } = checked;
 
     startTransition(async () => {
-      const result = await createShot(input);
+      const result = await createShot(draft, date);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
-      const ratio = (yieldValue ?? 0) / doseValue;
-      const flag = ratioFlag(yieldValue, doseValue, targetRatio);
-      toast.success(`Shot logged — brew ratio ${ratio.toFixed(2)}:1`, {
+      const ratio = formatRatio(brewRatio(row.yield, row.dose));
+      const flag = ratioFlag(row.yield, row.dose, targetRatio);
+      toast.success(`Shot logged — brew ratio ${ratio}`, {
         description: flag?.message,
       });
-      setAdjustments([]);
-      setRating(DEFAULT_SCORE);
-      setTastingNotes("");
+      setDraft(nextDraft);
       router.refresh();
     });
   }
@@ -251,7 +129,7 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
           </Select>
           {!isNewBean && (
             <p className="max-w-md text-sm text-stone-200 wrap-anywhere">
-              {[beanFields.roaster, beanFields.origin, beanFields.processMethod]
+              {[draft.roaster, draft.origin, draft.process_method]
                 .filter(Boolean)
                 .join(" · ") || "Saved bean details"}
             </p>
@@ -262,7 +140,7 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
             <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Bean details
             </h2>
-            <BeanDetailInputs fields={beanFields} setField={setBeanField} showName />
+            <BeanDetailInputs fields={draft} setField={setField} showName />
           </section>
         ) : (
           <Collapsible>
@@ -277,7 +155,7 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
             </CollapsibleTrigger>
             <CollapsibleContent>
               <div className="space-y-4 border-t border-border p-4">
-                <BeanDetailInputs fields={beanFields} setField={setBeanField} showName={false} />
+                <BeanDetailInputs fields={draft} setField={setField} showName={false} />
               </div>
             </CollapsibleContent>
           </Collapsible>
@@ -329,58 +207,53 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
           <NumberField
             id="dose"
             label="Dose (g)"
-            value={dose}
-            onChange={setDose}
-            min={0.1}
-            max={30}
-            step={0.1}
+            value={draft.dose}
+            onChange={(value) => setField("dose", value)}
+            limits={RECIPE_LIMITS.dose}
           />
           <NumberField
             id="yield"
             label="Yield (g)"
-            value={yieldG}
-            onChange={setYieldG}
-            min={0.1}
-            max={100}
-            step={0.1}
+            value={draft.yield}
+            onChange={(value) => setField("yield", value)}
+            limits={RECIPE_LIMITS.yield}
           />
           <NumberField
             id="brew-time"
             label="Brew time (s)"
-            value={brewTime}
-            onChange={setBrewTime}
-            min={1}
-            max={120}
-            step={1}
+            value={draft.brew_time}
+            onChange={(value) => setField("brew_time", value)}
+            limits={RECIPE_LIMITS.brew_time}
           />
           <NumberField
             id="temperature"
             label="Temperature (°C)"
-            value={temperature}
-            onChange={setTemperature}
-            min={80}
-            max={100}
-            step={0.5}
+            value={draft.temperature}
+            onChange={(value) => setField("temperature", value)}
+            limits={RECIPE_LIMITS.temperature}
           />
         </div>
         <RatioCoach
-          dose={parseInput(dose)}
-          yieldG={parseInput(yieldG)}
+          dose={coerceNumber(draft.dose)}
+          yieldG={coerceNumber(draft.yield)}
           targetRatio={targetRatio}
         />
         <div className="space-y-2">
           <Label htmlFor="grind-size">Grind size</Label>
           <Input
             id="grind-size"
-            value={grindSize}
-            onChange={(event) => setGrindSize(event.target.value)}
+            value={draft.grind_size}
+            onChange={(event) => setField("grind_size", event.target.value)}
             placeholder="11 or 2.5 turns"
             className="h-11 bg-card"
           />
         </div>
         <div className="space-y-2">
           <Label>Adjustments vs last shot</Label>
-          <AdjustmentChips selected={adjustments} onChange={setAdjustments} />
+          <AdjustmentChips
+            selected={draft.adjustments}
+            onChange={(selected) => setField("adjustments", selected)}
+          />
         </div>
       </section>
 
@@ -393,17 +266,15 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
           <div className="space-y-3">
             <div className="flex items-baseline justify-between">
               <Label htmlFor="score">Score</Label>
-              <span className="tnum rounded-lg bg-accent px-3 py-1 text-lg font-semibold text-primary">{rating}/10</span>
+              <span className="tnum rounded-lg bg-accent px-3 py-1 text-lg font-semibold text-primary">{draft.rating}/10</span>
             </div>
             <Slider
               id="score"
               aria-label="Tasting score"
               className="py-2 [&_[data-slot=slider-thumb]]:size-5"
-              min={1}
-              max={10}
-              step={1}
-              value={[rating]}
-              onValueChange={([value]) => setRating(value)}
+              {...RECIPE_LIMITS.rating}
+              value={[draft.rating]}
+              onValueChange={([value]) => setField("rating", value)}
             />
             <div aria-hidden="true" className="flex justify-between text-xs text-muted-foreground">
               <span>1 · Poor</span>
@@ -414,8 +285,8 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
             <Label htmlFor="tasting-notes">Tasting notes</Label>
             <Textarea
               id="tasting-notes"
-              value={tastingNotes}
-              onChange={(event) => setTastingNotes(event.target.value)}
+              value={draft.tasting_notes}
+              onChange={(event) => setField("tasting_notes", event.target.value)}
               placeholder="Sweetness, acidity, body, finish, and flavors"
               rows={3}
               className="min-h-28 flex-1 resize-y bg-card md:field-sizing-fixed"
@@ -444,8 +315,8 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
 }
 
 interface BeanDetailInputsProps {
-  fields: BeanFields;
-  setField: <Key extends keyof BeanFields>(key: Key, value: BeanFields[Key]) => void;
+  fields: ShotDraft;
+  setField: SetField;
   showName: boolean;
 }
 
@@ -457,8 +328,8 @@ function BeanDetailInputs({ fields, setField, showName }: BeanDetailInputsProps)
           <Label htmlFor="bean-name">Bean name</Label>
           <Input
             id="bean-name"
-            value={fields.name}
-            onChange={(event) => setField("name", event.target.value)}
+            value={fields.bean_name}
+            onChange={(event) => setField("bean_name", event.target.value)}
             placeholder="Ethiopia Yirgacheffe"
             className="h-11 bg-card"
           />
@@ -487,11 +358,11 @@ function BeanDetailInputs({ fields, setField, showName }: BeanDetailInputsProps)
       <div className="space-y-2">
         <Label htmlFor="roast-level">Roast level</Label>
         <Select
-          value={fields.roastLevel}
-          onValueChange={(value) => setField("roastLevel", value)}
+          value={fields.roast_level}
+          onValueChange={(value) => setField("roast_level", value)}
         >
           <SelectTrigger id="roast-level" className="h-11 w-full bg-card">
-            <SelectValue />
+            <SelectValue placeholder="Choose" />
           </SelectTrigger>
           <SelectContent>
             {ROAST_LEVELS.map((level) => (
@@ -505,11 +376,11 @@ function BeanDetailInputs({ fields, setField, showName }: BeanDetailInputsProps)
       <div className="space-y-2">
         <Label htmlFor="process-method">Process method</Label>
         <Select
-          value={fields.processMethod}
-          onValueChange={(value) => setField("processMethod", value)}
+          value={fields.process_method}
+          onValueChange={(value) => setField("process_method", value)}
         >
           <SelectTrigger id="process-method" className="h-11 w-full bg-card">
-            <SelectValue />
+            <SelectValue placeholder="Choose" />
           </SelectTrigger>
           <SelectContent>
             {PROCESS_METHODS.map((method) => (
@@ -525,8 +396,8 @@ function BeanDetailInputs({ fields, setField, showName }: BeanDetailInputsProps)
         <Input
           id="roast-date"
           type="date"
-          value={fields.roastDate}
-          onChange={(event) => setField("roastDate", event.target.value)}
+          value={fields.roast_date}
+          onChange={(event) => setField("roast_date", event.target.value)}
           className="h-11 bg-card"
         />
       </div>
@@ -539,12 +410,10 @@ interface NumberFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  min: number;
-  max: number;
-  step: number;
+  limits: { min: number; max: number; step: number };
 }
 
-function NumberField({ id, label, value, onChange, min, max, step }: NumberFieldProps) {
+function NumberField({ id, label, value, onChange, limits }: NumberFieldProps) {
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
@@ -552,9 +421,7 @@ function NumberField({ id, label, value, onChange, min, max, step }: NumberField
         id={id}
         type="number"
         inputMode="decimal"
-        min={min}
-        max={max}
-        step={step}
+        {...limits}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="tnum h-11 bg-card font-medium md:text-base"

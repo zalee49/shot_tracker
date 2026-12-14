@@ -31,5 +31,7 @@ changes. For UI/runtime changes, also smoke-check `/`, `/history`, and `/insight
 ## Implementation Notes
 
 - `src/lib/supabase.ts` is the server-only PostgREST boundary.
-- `src/actions/shots.ts` owns create/delete validation and route revalidation.
+- `src/lib/intake.ts` owns the rules for logging a shot: form prefill, limits and messages.
+  `src/actions/shots.ts` enforces them on the server, and owns delete validation and route
+  revalidation.
 - Keep Insights bean-specific unless the user explicitly asks for cross-bean comparison.

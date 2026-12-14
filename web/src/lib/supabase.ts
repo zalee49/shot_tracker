@@ -1,5 +1,5 @@
 import "server-only";
-import { normalizeShot, type Shot } from "./shots";
+import { normalizeShot, type NewShotRow, type Shot } from "./shots";
 
 function getConfig() {
   const url = process.env.SUPABASE_URL;
@@ -63,8 +63,6 @@ export async function fetchShots(): Promise<ShotsResult> {
   }
   return { shots, error: null, skippedRows };
 }
-
-export type NewShotRow = Omit<Shot, "id">;
 
 export async function insertShot(row: NewShotRow): Promise<void> {
   const { url, key } = getConfig();

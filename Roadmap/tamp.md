@@ -3,7 +3,7 @@
 The espresso tracker works, but its rules are scattered: what counts as a valid shot is written in several places that disagree, and most of the code that averages and charts shots has no tests. This plan gathers each set of rules into one tested place, so a change is made once and a rejected or failed save says plainly what went wrong. Apart from the clearer messages and no longer guessing missing bean details, the app should look and behave the same.
 
 > **Date:** 2026-12-14.
-> **Status:** Proposed. Decisions settled 2026-12-14; not started.
+> **Status:** In progress. Decisions settled 2026-12-14.
 > **Goal:** One module each for shot intake, Supabase access, the shot log and bean insights, with each module's rules tested through its interface.
 > **Runtime boundary:** Local code only. Pushing and deploying are separate operator decisions.
 > **Safety boundary:** No existing row in `shots` is changed and no schema change is made. Treat `web/.env.local` as live data: no builder or reviewer logs or deletes a shot through the running app or calls Supabase directly. Tests stub `fetch` or mock `@/lib/supabase`.
@@ -90,8 +90,8 @@ Medium effort. A refused shot names the field to fix, and a failed save says whe
   - Saved bean, used for prefill — stored row. Unknown roast level, process method or roast date: left blank, never guessed.
 - **What to build.**
   - [x] Confirm that `shots.roast_date` accepts `NULL`. Checked in the Supabase dashboard on 2026-12-14: `text`, nullable, as is every column except `id`.
-  - [ ] In `constants.ts`, add `RECIPE_LIMITS` with `{ min, max, step }` for `dose` (0.1, 30, 0.1), `yield` (0.1, 100, 0.1), `brew_time` (1, 120, 1), `temperature` (80, 100, 0.5) and `rating` (1, 10, 1). Move `NewShotRow` to `lib/shots.ts`. `normalizeShot` takes its rating bounds from `RECIPE_LIMITS`; its other bounds stay loose on purpose, so old rows remain visible.
-  - [ ] Create `web/src/lib/intake.ts`, importable from client and server, with exactly this interface:
+  - [x] In `constants.ts`, add `RECIPE_LIMITS` with `{ min, max, step }` for `dose` (0.1, 30, 0.1), `yield` (0.1, 100, 0.1), `brew_time` (1, 120, 1), `temperature` (80, 100, 0.5) and `rating` (1, 10, 1). Move `NewShotRow` to `lib/shots.ts`. `normalizeShot` takes its rating bounds from `RECIPE_LIMITS`; its other bounds stay loose on purpose, so old rows remain visible.
+  - [x] Create `web/src/lib/intake.ts`, importable from client and server, with exactly this interface:
 
     ```ts
     export interface ShotDraft {
@@ -120,14 +120,15 @@ Medium effort. A refused shot names the field to fix, and a failed save says whe
     export function checkShot(draft: unknown, date: unknown): CheckedShot;
     ```
 
-  - [ ] `startDraft` snaps prefilled numbers to the field's `step`, so the browser never blocks a value the form filled in itself. With `bean` null (new bean), text fields and roast date are blank, roast level is "Light" and process method is "Washed". `withBean` replaces only the six bean fields. `nextDraft` clears adjustments and tasting notes and sets the score to 6.
-  - [ ] `checkShot` reports the first problem in this order: bean name, roast level, process method, roast date, dose, yield, brew time, temperature, then the rest. Range messages are built from `RECIPE_LIMITS`: "Dose must be between 0.1 and 30 g.", "Yield must be between 0.1 and 100 g.", "Brew time must be a whole number of seconds from 1 to 120.", "Temperature must be between 80 and 100 °C." It normalizes `bean_name`, joins adjustments with `", "` into `grind_direction`, and stores other text as typed, as today.
-  - [ ] `createShot(draft: ShotDraft, date: string): Promise<ActionResult>` calls `checkShot` and inserts `row`. Delete `shotInputSchema` and `ShotInput`. The server check stays even though the form runs the same one.
-  - [ ] The form keeps one `ShotDraft` in state, takes input attributes from `RECIPE_LIMITS`, calls `checkShot` before `createShot`, and works out the local date at submit, not at page load. The two selects show a "Choose" placeholder when blank. The success message uses `brewRatio` and `formatRatio` from `lib/coaching.ts`. Keep the restyled markup as it is.
-  - [ ] Update the `web/AGENTS.md` line that says `src/actions/shots.ts` owns create validation: `src/lib/intake.ts` owns the rules and the action enforces them.
-  - [ ] Boundary self-probe: the stored row has the same 15 columns and formats as before, apart from `roast_date` now being allowed to be `null`.
+  - [x] `startDraft` snaps prefilled numbers to the field's `step`, so the browser never blocks a value the form filled in itself. With `bean` null (new bean), text fields and roast date are blank, roast level is "Light" and process method is "Washed". `withBean` replaces only the six bean fields. `nextDraft` clears adjustments and tasting notes and sets the score to 6.
+  - [x] `checkShot` reports the first problem in this order: bean name, roast level, process method, roast date, dose, yield, brew time, temperature, then the rest. Range messages are built from `RECIPE_LIMITS`: "Dose must be between 0.1 and 30 g.", "Yield must be between 0.1 and 100 g.", "Brew time must be a whole number of seconds from 1 to 120.", "Temperature must be between 80 and 100 °C." It normalizes `bean_name`, joins adjustments with `", "` into `grind_direction`, and stores other text as typed, as today.
+  - [x] `createShot(draft: ShotDraft, date: string): Promise<ActionResult>` calls `checkShot` and inserts `row`. Delete `shotInputSchema` and `ShotInput`. The server check stays even though the form runs the same one.
+  - [x] The form keeps one `ShotDraft` in state, takes input attributes from `RECIPE_LIMITS`, calls `checkShot` before `createShot`, and works out the local date at submit, not at page load. The two selects show a "Choose" placeholder when blank. The success message uses `brewRatio` and `formatRatio` from `lib/coaching.ts`. Keep the restyled markup as it is.
+  - [x] Update the `web/AGENTS.md` line that says `src/actions/shots.ts` owns create validation: `src/lib/intake.ts` owns the rules and the action enforces them.
+  - [x] Boundary self-probe: the stored row has the same 15 columns and formats as before, apart from `roast_date` now being allowed to be `null`.
 - **Tests.** New `web/src/lib/__tests__/intake.test.ts`; nothing covers prefill or field messages today. One case per distinct Inputs result, both ends of each range, step snapping, `withBean`, `nextDraft`, and one full valid row. In `web/src/actions/__tests__/shots.test.ts`, move the existing rejection case to the new signature and add one that a valid draft reaches `insertShot` as the expected row. Run `npx vitest run src/lib/__tests__/intake.test.ts src/actions/__tests__/shots.test.ts`.
 - **Acceptance:** In the local app, blanking the dose and pressing Log Shot shows the dose message and sends no request. The operator's next real shot then appears correctly in History.
+- **As built:** Claude Opus 5.5, 2026-12-14. Interface as planned. Brew time with a decimal is now refused instead of rounded. Checks: the two test files, lint, `tsc`. Acceptance was checked in the local app against a fake local database: a blank dose showed its message and sent no request, and a valid shot stored all 15 columns. Still open: the operator's next real shot appearing in History.
 
 ### TP1.2 [boundary] — Make every database failure report the same way
 
