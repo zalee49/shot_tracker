@@ -3,7 +3,7 @@
 The espresso tracker works, but its rules are scattered: what counts as a valid shot is written in several places that disagree, and most of the code that averages and charts shots has no tests. This plan gathers each set of rules into one tested place, so a change is made once and a rejected or failed save says plainly what went wrong. Apart from the clearer messages and no longer guessing missing bean details, the app should look and behave the same.
 
 > **Date:** 2026-12-14.
-> **Status:** In progress. Decisions settled 2026-12-14.
+> **Status:** Completed (2026-12-14). Phases 1–2 built and reviewed (grade A, A; decisions settled 2026-12-14). Phase 1's live check — the operator's next real shot appearing in History — was still open when archived. Not deployed.
 > **Goal:** One module each for shot intake, Supabase access, the shot log and bean insights, with each module's rules tested through its interface.
 > **Runtime boundary:** Local code only. Pushing and deploying are separate operator decisions.
 > **Safety boundary:** No existing row in `shots` is changed and no schema change is made. Treat `web/.env.local` as live data: no builder or reviewer logs or deletes a shot through the running app or calls Supabase directly. Tests stub `fetch` or mock `@/lib/supabase`.
