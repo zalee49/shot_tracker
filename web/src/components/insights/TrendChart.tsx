@@ -15,7 +15,7 @@ import {
   ChartTooltipCard,
   GRID_PROPS,
   formatChartDate,
-  timeAxisProps,
+  shotAxisProps,
 } from "./chart-theme";
 
 interface TrendChartProps {
@@ -35,25 +35,18 @@ export function TrendChart({
   showRolling = false,
   domain,
 }: TrendChartProps) {
-  if (points.length === 0) return null;
+  if (points.length < 2) return null;
   const hasRolling = showRolling && points.some((point) => point.rolling !== undefined);
 
   return (
     <div>
-      <div className="flex items-baseline justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {title}
-        </h3>
-        {hasRolling && (
-          <span className="text-[0.68rem] text-muted-foreground">
-            dashed = 3-shot rolling avg
-          </span>
-        )}
-      </div>
-      <ResponsiveContainer width="100%" height={150}>
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {title}
+      </h3>
+      <ResponsiveContainer width="100%" height={170}>
         <LineChart data={points} margin={{ top: 10, right: 12, bottom: 0, left: -4 }}>
           <CartesianGrid {...GRID_PROPS} />
-          <XAxis {...timeAxisProps()} />
+          <XAxis {...shotAxisProps()} />
           <YAxis
             domain={domain ?? ["auto", "auto"]}
             tick={AXIS_TICK}
@@ -69,9 +62,9 @@ export function TrendChart({
               const rows = [{ label: title, value: format(point.value), color }];
               if (hasRolling && point.rolling !== undefined) {
                 rows.push({
-                  label: "3-shot avg",
+                  label: "Rolling avg",
                   value: format(point.rolling),
-                  color,
+                  color: "var(--muted-foreground)",
                 });
               }
               return (
@@ -82,10 +75,10 @@ export function TrendChart({
           {hasRolling && (
             <Line
               dataKey="rolling"
-              stroke={color}
+              stroke="var(--muted-foreground)"
               strokeWidth={1.5}
               strokeDasharray="4 3"
-              strokeOpacity={0.5}
+              strokeOpacity={0.85}
               dot={false}
               isAnimationActive={false}
             />

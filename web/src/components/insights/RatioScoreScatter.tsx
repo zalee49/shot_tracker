@@ -55,7 +55,7 @@ export function RatioScoreScatter({ points, targetRatio }: RatioScoreScatterProp
           stroke="var(--muted-foreground)"
           strokeDasharray="4 3"
           label={{
-            value: `target ${targetRatio.toFixed(1)}`,
+            value: `target ${targetRatio.toFixed(2)}`,
             position: "insideTopLeft",
             fill: "var(--muted-foreground)",
             fontSize: 10,

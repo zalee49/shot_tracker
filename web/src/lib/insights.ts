@@ -16,6 +16,9 @@ export interface ScatterPoint {
 
 export interface BeanInsights {
   shotCount: number;
+  scoredCount: number;
+  latest: Shot | null;
+  bestEarlier: Shot | null;
   averageScore: number | null;
   averageRatio: number | null;
   trends: {
@@ -75,6 +78,15 @@ function withRolling(points: TrendPoint[]): TrendPoint[] {
 /** Averages and chart points for one bean's shots, given in any order. */
 export function beanInsights(shots: Shot[]): BeanInsights {
   const dated = datedOldestFirst(shots);
+  const latest = dated.at(-1)?.shot ?? null;
+  // A later shot wins a tie. Keep the latest out of its own comparison.
+  let bestEarlier: Shot | null = null;
+  for (const { shot } of dated.slice(0, -1)) {
+    if (shot.rating !== null && shot.rating >= (bestEarlier?.rating ?? 0)) {
+      bestEarlier = shot;
+    }
+  }
+
   const trends = {
     ratio: withRolling(trend(dated, shotRatio)),
     brewTime: trend(dated, (shot) => shot.brew_time),
@@ -89,6 +101,9 @@ export function beanInsights(shots: Shot[]): BeanInsights {
 
   return {
     shotCount: shots.length,
+    scoredCount: shots.filter((shot) => shot.rating !== null).length,
+    latest,
+    bestEarlier,
     averageScore: average(shots.map((shot) => shot.rating)),
     averageRatio: average(shots.map(shotRatio)),
     trends,

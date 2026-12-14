@@ -31,6 +31,9 @@ describe("beanInsights", () => {
   it("returns no averages and no points for no shots", () => {
     expect(beanInsights([])).toEqual({
       shotCount: 0,
+      scoredCount: 0,
+      latest: null,
+      bestEarlier: null,
       averageScore: null,
       averageRatio: null,
       trends: { ratio: [], brewTime: [], score: [], grind: [] },
@@ -43,6 +46,9 @@ describe("beanInsights", () => {
     const dateMs = new Date(2026, 6, 6).getTime();
     expect(beanInsights([shot({})])).toEqual({
       shotCount: 1,
+      scoredCount: 1,
+      latest: shot({}),
+      bestEarlier: null,
       averageScore: 6,
       averageRatio: 2,
       trends: {
@@ -102,6 +108,24 @@ describe("order", () => {
     const original = [...shuffled];
     expect(beanInsights(shuffled)).toEqual(beanInsights([backdated, evening, latest, morning]));
     expect(shuffled).toEqual(original);
+  });
+
+  it("compares the latest dated shot to the most recent earlier high score", () => {
+    const insights = beanInsights([
+      latest, evening, shot({ id: 11, date: null, rating: 10 }), backdated, morning,
+    ]);
+    expect(insights.latest).toBe(latest);
+    expect(insights.bestEarlier).toBe(evening);
+    expect(insights.scoredCount).toBe(5);
+  });
+
+  it("keeps an unscored latest shot and skips unscored comparisons", () => {
+    const unscored = shot({ id: 4, rating: null });
+    const insights = beanInsights([unscored, shot({ id: 3, rating: 5 }), morning]);
+    expect(insights.latest).toBe(unscored);
+    expect(insights.bestEarlier).toBe(morning);
+    expect(insights.scoredCount).toBe(2);
+    expect(beanInsights([latest, unscored]).bestEarlier).toBeNull();
   });
 
   it("lists scatter points newest first", () => {

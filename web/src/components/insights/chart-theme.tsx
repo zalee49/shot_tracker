@@ -2,17 +2,6 @@
 
 import { RECIPE_LIMITS } from "@/lib/constants";
 
-export const SERIES_COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-  "var(--chart-6)",
-  "var(--chart-7)",
-  "var(--chart-8)",
-] as const;
-
 export const SCORE_DOMAIN = [RECIPE_LIMITS.rating.min, RECIPE_LIMITS.rating.max] as const;
 
 export const AXIS_TICK = {
@@ -31,12 +20,10 @@ export function formatChartDate(ms: number): string {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-export function timeAxisProps() {
+export function shotAxisProps() {
   return {
     dataKey: "dateMs",
-    type: "number" as const,
-    scale: "time" as const,
-    domain: ["dataMin", "dataMax"] as [string, string],
+    type: "category" as const,
     tickFormatter: formatChartDate,
     tick: AXIS_TICK,
     tickLine: false,
