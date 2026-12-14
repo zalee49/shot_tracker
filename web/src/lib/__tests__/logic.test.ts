@@ -4,14 +4,10 @@ import { metricDeltas } from "../deltas";
 import { parseGrindSize } from "../grind";
 import { SCORE_DOMAIN } from "../insights";
 import {
-  beanKey,
   coerceNumber,
   normalizeDate,
   normalizeShot,
   normalizeText,
-  previousShotsById,
-  savedBeanName,
-  savedBeans,
   type Shot,
 } from "../shots";
 
@@ -97,53 +93,9 @@ describe("normalization (port of normalize_shot)", () => {
   });
 });
 
-describe("saved beans (port of get_saved_beans)", () => {
-  it("dedupes case-insensitively, most recent wins", () => {
-    const shots = [
-      shot({ id: 3, bean_name: "Kenya AA", roaster: "New Roaster" }),
-      shot({ id: 2, bean_name: "kenya aa", roaster: "Old Roaster" }),
-      shot({ id: 1, bean_name: "Colombia" }),
-    ];
-    const beans = savedBeans(shots);
-    expect(Array.from(beans.keys())).toEqual(["Kenya AA", "Colombia"]);
-    expect(beans.get("Kenya AA")?.roaster).toBe("New Roaster");
-    expect(beanKey("  Kenya  AA ")).toBe("kenya aa");
-  });
-
-  it("recovers the canonical saved bean display name", () => {
-    const beanNames = ["Kenya AA", "Colombia"];
-    expect(savedBeanName(beanNames, "  kenya   aa ")).toBe("Kenya AA");
-    expect(savedBeanName(beanNames, "Brazil")).toBeNull();
-    expect(savedBeanName(beanNames, "")).toBeNull();
-  });
-
-  it("supports stale selection fallbacks", () => {
-    const beanNames = ["Kenya AA", "Colombia"];
-    expect(savedBeanName(beanNames, "KENYA AA") ?? beanNames[0]).toBe("Kenya AA");
-    expect(savedBeanName(beanNames, "Brazil") ?? beanNames[0]).toBe("Kenya AA");
-    expect(savedBeanName(beanNames, "Brazil") ?? "__all__").toBe("__all__");
-  });
-});
-
 describe("insights series", () => {
   it("uses the stored score range for score charts", () => {
     expect(SCORE_DOMAIN).toEqual([1, 10]);
-  });
-});
-
-describe("previous shots (port of get_previous_shots_by_id)", () => {
-  it("maps each shot to the previous shot of the same bean", () => {
-    const shots = [
-      shot({ id: 4, bean_name: "A", dose: 19 }),
-      shot({ id: 3, bean_name: "B", dose: 15 }),
-      shot({ id: 2, bean_name: "a", dose: 18 }),
-      shot({ id: 1, bean_name: "A", dose: 17 }),
-    ];
-    const previous = previousShotsById(shots);
-    expect(previous.get(1)).toBeNull();
-    expect(previous.get(2)?.dose).toBe(17);
-    expect(previous.get(3)).toBeNull();
-    expect(previous.get(4)?.dose).toBe(18);
   });
 });
 

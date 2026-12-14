@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { beanKey, savedBeanName, type Shot } from "@/lib/shots";
+import { entriesForBean, findBean, type Bean, type LogEntry } from "@/lib/shotLog";
 import { useTargetRatio } from "@/lib/useTargetRatio";
 import { ShotCard } from "./ShotCard";
 
@@ -18,34 +18,32 @@ const ALL_BEANS = "__all__";
 const SEARCH_FIELDS = ["bean_name", "roaster", "origin", "tasting_notes"] as const;
 
 interface HistoryListProps {
-  shots: Shot[];
-  beanNames: string[];
-  previousById: Record<number, Shot | null>;
+  entries: LogEntry[];
+  beans: Bean[];
 }
 
-export function HistoryList({ shots, beanNames, previousById }: HistoryListProps) {
+export function HistoryList({ entries, beans }: HistoryListProps) {
   const [search, setSearch] = useState("");
   const [beanFilter, setBeanFilter] = useState(ALL_BEANS);
   const [targetRatio] = useTargetRatio();
   const activeBeanFilter = useMemo(() => {
     if (beanFilter === ALL_BEANS) return ALL_BEANS;
-    return savedBeanName(beanNames, beanFilter) ?? ALL_BEANS;
-  }, [beanNames, beanFilter]);
+    return findBean(beans, beanFilter)?.name ?? ALL_BEANS;
+  }, [beans, beanFilter]);
 
-  const filteredShots = useMemo(() => {
-    let filtered = shots;
+  const filteredEntries = useMemo(() => {
+    let filtered = entries;
     if (activeBeanFilter !== ALL_BEANS) {
-      const filterKey = beanKey(activeBeanFilter);
-      filtered = filtered.filter((shot) => beanKey(shot.bean_name) === filterKey);
+      filtered = entriesForBean(filtered, activeBeanFilter);
     }
     const query = search.trim().toLowerCase();
     if (query) {
-      filtered = filtered.filter((shot) =>
+      filtered = filtered.filter(({ shot }) =>
         SEARCH_FIELDS.some((field) => shot[field].toLowerCase().includes(query)),
       );
     }
     return filtered;
-  }, [shots, search, activeBeanFilter]);
+  }, [entries, search, activeBeanFilter]);
 
   return (
     <div>
@@ -69,9 +67,9 @@ export function HistoryList({ shots, beanNames, previousById }: HistoryListProps
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL_BEANS}>All beans</SelectItem>
-            {beanNames.map((name) => (
-              <SelectItem key={name} value={name}>
-                {name}
+            {beans.map((bean) => (
+              <SelectItem key={bean.name} value={bean.name}>
+                {bean.name}
               </SelectItem>
             ))}
           </SelectContent>
@@ -79,20 +77,20 @@ export function HistoryList({ shots, beanNames, previousById }: HistoryListProps
       </div>
 
       <p className="tnum mb-3 mt-2.5 text-xs text-muted-foreground">
-        Showing {filteredShots.length} of {shots.length} shots
+        Showing {filteredEntries.length} of {entries.length} shots
       </p>
 
-      {filteredShots.length === 0 ? (
+      {filteredEntries.length === 0 ? (
         <div className="rounded-xl border border-dashed border-input bg-card px-4 py-10 text-center text-sm text-muted-foreground">
           No shots match those filters.
         </div>
       ) : (
         <div className="space-y-3">
-          {filteredShots.map((shot, index) => (
+          {filteredEntries.map(({ shot, previousShot }, index) => (
             <ShotCard
               key={shot.id ?? `row-${index}`}
               shot={shot}
-              previousShot={shot.id !== null ? previousById[shot.id] ?? null : null}
+              previousShot={previousShot}
               targetRatio={targetRatio}
             />
           ))}

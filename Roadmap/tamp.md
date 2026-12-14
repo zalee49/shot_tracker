@@ -188,7 +188,7 @@ Medium effort. The pages stop carrying rules of their own, and the averages and 
   - Bean name — blank: the shot stays in the log with no previous shot and adds no bean. Different case or spacing: the same bean, shown under its newest spelling.
   - Shot id — `null`: sorted last.
 - **What to build.**
-  - [ ] Create `web/src/lib/shotLog.ts` with exactly this interface, and keep the bean matching key private to it:
+  - [x] Create `web/src/lib/shotLog.ts` with exactly this interface, and keep the bean matching key private to it:
 
     ```ts
     export interface Bean { name: string; latestShot: Shot }
@@ -203,12 +203,13 @@ Medium effort. The pages stop carrying rules of their own, and the averages and 
     export function entriesForBean(entries: LogEntry[], beanName: string): LogEntry[];
     ```
 
-  - [ ] `buildShotLog` sorts by id, highest first, and does not change the list it is given.
-  - [ ] Pages call `buildShotLog` and pass its parts. `HistoryList` takes `entries` and `beans`, `InsightsView` takes `entries` and `beans`, and `LogShotForm` takes `beans: Bean[]` and `lastShot`.
-  - [ ] A selected bean that disappears after a refresh still falls back as it does now: "All beans" in History, the first bean in Insights. Text search in History is unchanged.
-  - [ ] Delete the five old functions from `lib/shots.ts`.
+  - [x] `buildShotLog` sorts by id, highest first, and does not change the list it is given.
+  - [x] Pages call `buildShotLog` and pass its parts. `HistoryList` takes `entries` and `beans`, `InsightsView` takes `entries` and `beans`, and `LogShotForm` takes `beans: Bean[]` and `lastShot`.
+  - [x] A selected bean that disappears after a refresh still falls back as it does now: "All beans" in History, the first bean in Insights. Text search in History is unchanged.
+  - [x] Delete the five old functions from `lib/shots.ts`.
 - **Tests.** Move the saved-bean and previous-shot cases from `web/src/lib/__tests__/logic.test.ts` to a new `web/src/lib/__tests__/shotLog.test.ts`, rewritten against the new interface. Add the Inputs cases and one that shuffled input gives the same log. Run `npx vitest run src/lib/__tests__/shotLog.test.ts src/lib/__tests__/logic.test.ts`.
 - **Acceptance:** `rg "beanKey|previousById|shots\[0\]" web/src/app web/src/components` finds nothing, and `/`, `/history` and `/insights` show the same beans, order and changes as before.
+- **As built:** Claude Opus 5.5, 2026-12-14. Interface as planned. Checks: the two test files, lint, `tsc`. Acceptance was checked against a fake local database: all three pages, with every bean choice and a History search, rendered the same markup as the old code.
 
 ### TP2.2 — Calculate a bean's insights in one call
 

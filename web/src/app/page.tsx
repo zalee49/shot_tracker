@@ -1,12 +1,11 @@
 import { LogShotForm } from "@/components/log/LogShotForm";
 import { StatusBanners } from "@/components/StatusBanners";
-import { savedBeans } from "@/lib/shots";
+import { buildShotLog } from "@/lib/shotLog";
 import { fetchShots } from "@/lib/supabase";
 
 export default async function LogShotPage() {
   const { shots, error, skippedRows } = await fetchShots();
-  const beans = Array.from(savedBeans(shots), ([name, shot]) => ({ name, shot }));
-  const lastShot = shots[0] ?? null;
+  const { beans, lastShot } = buildShotLog(shots);
 
   return (
     <div>

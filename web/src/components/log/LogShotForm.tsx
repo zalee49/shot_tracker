@@ -30,6 +30,7 @@ import { createShot } from "@/actions/shots";
 import { brewRatio, formatRatio, ratioFlag } from "@/lib/coaching";
 import { PROCESS_METHODS, RECIPE_LIMITS, ROAST_LEVELS } from "@/lib/constants";
 import { checkShot, nextDraft, startDraft, withBean, type ShotDraft } from "@/lib/intake";
+import { findBean, type Bean } from "@/lib/shotLog";
 import { coerceNumber, type Shot } from "@/lib/shots";
 import { useTargetRatio } from "@/lib/useTargetRatio";
 import { AdjustmentChips } from "./AdjustmentChips";
@@ -37,13 +38,8 @@ import { RatioCoach } from "./RatioCoach";
 
 const NEW_BEAN = "__new__";
 
-interface SavedBean {
-  name: string;
-  shot: Shot;
-}
-
 interface LogShotFormProps {
-  beans: SavedBean[];
+  beans: Bean[];
   lastShot: Shot | null;
   disabled: boolean;
 }
@@ -66,14 +62,14 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
 
   const initialBean = beans.length > 0 ? beans[0] : null;
   const [beanChoice, setBeanChoice] = useState(initialBean ? initialBean.name : NEW_BEAN);
-  const [draft, setDraft] = useState(() => startDraft(lastShot, initialBean?.shot ?? null));
+  const [draft, setDraft] = useState(() => startDraft(lastShot, initialBean?.latestShot ?? null));
 
   const isNewBean = beanChoice === NEW_BEAN;
 
   function handleBeanChange(choice: string) {
     setBeanChoice(choice);
-    const bean = choice === NEW_BEAN ? null : beans.find((b) => b.name === choice) ?? null;
-    setDraft((current) => withBean(current, bean?.shot ?? null));
+    const bean = choice === NEW_BEAN ? null : findBean(beans, choice);
+    setDraft((current) => withBean(current, bean?.latestShot ?? null));
   }
 
   const setField: SetField = (key, value) => {

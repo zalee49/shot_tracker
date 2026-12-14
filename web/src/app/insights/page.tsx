@@ -1,11 +1,11 @@
 import { InsightsView } from "@/components/insights/InsightsView";
 import { EmptyState, StatusBanners } from "@/components/StatusBanners";
-import { savedBeans } from "@/lib/shots";
+import { buildShotLog } from "@/lib/shotLog";
 import { fetchShots } from "@/lib/supabase";
 
 export default async function InsightsPage() {
   const { shots, error, skippedRows } = await fetchShots();
-  const beanNames = Array.from(savedBeans(shots).keys());
+  const { entries, beans } = buildShotLog(shots);
 
   return (
     <div>
@@ -18,10 +18,10 @@ export default async function InsightsPage() {
       <StatusBanners error={error} skippedRows={skippedRows} />
       {error ? (
         <EmptyState>Insights are unavailable until the database reconnects.</EmptyState>
-      ) : beanNames.length === 0 ? (
+      ) : beans.length === 0 ? (
         <EmptyState>Trends will appear once you have shots to compare.</EmptyState>
       ) : (
-        <InsightsView shots={shots} beanNames={beanNames} />
+        <InsightsView entries={entries} beans={beans} />
       )}
     </div>
   );

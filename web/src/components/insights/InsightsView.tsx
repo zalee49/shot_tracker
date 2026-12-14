@@ -16,32 +16,32 @@ import {
   beanTrend,
   ratioScorePoints,
 } from "@/lib/insights";
-import { savedBeanName, shotsForBean, type Shot } from "@/lib/shots";
+import { entriesForBean, findBean, type Bean, type LogEntry } from "@/lib/shotLog";
 import { useTargetRatio } from "@/lib/useTargetRatio";
 import { ChartCard } from "./chart-theme";
 import { RatioScoreScatter } from "./RatioScoreScatter";
 import { TrendChart } from "./TrendChart";
 
 interface InsightsViewProps {
-  shots: Shot[];
-  beanNames: string[];
+  entries: LogEntry[];
+  beans: Bean[];
 }
 
-export function InsightsView({ shots, beanNames }: InsightsViewProps) {
-  const [selectedBean, setSelectedBean] = useState(beanNames[0] ?? "");
+export function InsightsView({ entries, beans }: InsightsViewProps) {
+  const [selectedBean, setSelectedBean] = useState(beans[0]?.name ?? "");
   const [targetRatio] = useTargetRatio();
   const activeBean = useMemo(
-    () => savedBeanName(beanNames, selectedBean) ?? beanNames[0] ?? "",
-    [beanNames, selectedBean],
+    () => (findBean(beans, selectedBean) ?? beans[0])?.name ?? "",
+    [beans, selectedBean],
   );
 
   const beanShots = useMemo(
-    () => shotsForBean(shots, activeBean),
-    [shots, activeBean],
+    () => entriesForBean(entries, activeBean).map((entry) => entry.shot),
+    [entries, activeBean],
   );
   const stats = useMemo(() => beanStats(beanShots), [beanShots]);
-  const beanColor =
-    SERIES_COLORS[Math.max(beanNames.indexOf(activeBean), 0) % SERIES_COLORS.length];
+  const beanIndex = beans.findIndex((bean) => bean.name === activeBean);
+  const beanColor = SERIES_COLORS[Math.max(beanIndex, 0) % SERIES_COLORS.length];
 
   const ratioTrend = useMemo(() => beanTrend(beanShots, "ratio", true), [beanShots]);
   const timeTrend = useMemo(() => beanTrend(beanShots, "brew_time"), [beanShots]);
@@ -64,9 +64,9 @@ export function InsightsView({ shots, beanNames }: InsightsViewProps) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {beanNames.map((name) => (
-              <SelectItem key={name} value={name}>
-                {name}
+            {beans.map((bean) => (
+              <SelectItem key={bean.name} value={bean.name}>
+                {bean.name}
               </SelectItem>
             ))}
           </SelectContent>

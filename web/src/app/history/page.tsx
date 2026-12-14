@@ -1,15 +1,11 @@
 import { HistoryList } from "@/components/history/HistoryList";
 import { EmptyState, StatusBanners } from "@/components/StatusBanners";
-import { previousShotsById, savedBeans, type Shot } from "@/lib/shots";
+import { buildShotLog } from "@/lib/shotLog";
 import { fetchShots } from "@/lib/supabase";
 
 export default async function HistoryPage() {
   const { shots, error, skippedRows } = await fetchShots();
-  const beanNames = Array.from(savedBeans(shots).keys());
-  const previousById: Record<number, Shot | null> = {};
-  for (const [id, previous] of previousShotsById(shots)) {
-    previousById[id] = previous;
-  }
+  const { entries, beans } = buildShotLog(shots);
 
   return (
     <div>
@@ -22,10 +18,10 @@ export default async function HistoryPage() {
       <StatusBanners error={error} skippedRows={skippedRows} />
       {error ? (
         <EmptyState>Shot history is unavailable until the database reconnects.</EmptyState>
-      ) : shots.length === 0 ? (
+      ) : entries.length === 0 ? (
         <EmptyState>Your first shot will appear here after you log it.</EmptyState>
       ) : (
-        <HistoryList shots={shots} beanNames={beanNames} previousById={previousById} />
+        <HistoryList entries={entries} beans={beans} />
       )}
     </div>
   );

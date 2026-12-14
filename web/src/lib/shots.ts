@@ -27,10 +27,6 @@ export function normalizeText(value: unknown): string {
   return String(value).split(/\s+/).filter(Boolean).join(" ");
 }
 
-export function beanKey(value: unknown): string {
-  return normalizeText(value).toLowerCase();
-}
-
 export function coerceNumber(
   value: unknown,
   options: { minimum?: number; maximum?: number; integer?: boolean } = {},
@@ -94,52 +90,4 @@ export function normalizeShot(row: unknown): Shot | null {
     }),
     tasting_notes: normalizeText(record.tasting_notes),
   };
-}
-
-/** Display bean names mapped to their most recent shot (shots must be newest-first). */
-export function savedBeans(shots: Shot[]): Map<string, Shot> {
-  const seen = new Set<string>();
-  const beans = new Map<string, Shot>();
-  for (const shot of shots) {
-    const name = normalizeText(shot.bean_name);
-    const key = beanKey(name);
-    if (key && !seen.has(key)) {
-      seen.add(key);
-      beans.set(name, shot);
-    }
-  }
-  return beans;
-}
-
-export function savedBeanName(beanNames: Iterable<string>, value: unknown): string | null {
-  const targetKey = beanKey(value);
-  if (!targetKey) return null;
-  for (const name of beanNames) {
-    if (beanKey(name) === targetKey) return name;
-  }
-  return null;
-}
-
-export function shotsForBean(shots: Shot[], beanName: string): Shot[] {
-  const targetKey = beanKey(beanName);
-  if (!targetKey) return [];
-  return shots.filter((shot) => beanKey(shot.bean_name) === targetKey);
-}
-
-/**
- * Map each shot id to its chronologically previous shot for the same bean.
- * Shots must be newest-first; iterates oldest-to-newest so the stored
- * "latest" for a bean is the immediate predecessor.
- */
-export function previousShotsById(shots: Shot[]): Map<number, Shot | null> {
-  const previous = new Map<number, Shot | null>();
-  const latestByBean = new Map<string, Shot>();
-  for (const shot of [...shots].reverse()) {
-    const key = beanKey(shot.bean_name);
-    if (shot.id !== null) {
-      previous.set(shot.id, latestByBean.get(key) ?? null);
-    }
-    if (key) latestByBean.set(key, shot);
-  }
-  return previous;
 }
