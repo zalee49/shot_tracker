@@ -9,7 +9,7 @@ type DatabaseResult =
 
 interface DatabaseRequest {
   query?: string;
-  method?: "GET" | "POST" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   prefer?: string;
   body?: string;
   cache?: RequestCache;
@@ -159,6 +159,36 @@ export async function removeShot(shotId: number): Promise<{ error: string | null
   if (!Array.isArray(deletedRows) || deletedRows.length !== 1 || deletedRows[0]?.id !== shotId) {
     logFailure("removeShot", result.response.status, "The deleted row was not confirmed");
     return { error: "The database did not confirm that exactly one shot was deleted." };
+  }
+  return { error: null };
+}
+
+export async function patchShot(
+  shotId: number,
+  row: NewShotRow,
+): Promise<{ error: string | null }> {
+  const result = await requestShots("patchShot", {
+    query: `?id=eq.${shotId}&select=id`,
+    method: "PATCH",
+    prefer: "return=representation",
+    body: JSON.stringify(row),
+  });
+  switch (result.status) {
+    case "refused":
+      return {
+        error: "Could not update the shot. Check the database connection and permissions.",
+      };
+    case "unanswered":
+      return {
+        error:
+          "The database did not answer, so this shot may or may not have been updated. Reload History to check.",
+      };
+  }
+
+  const updatedRows = await readJson(result.response);
+  if (!Array.isArray(updatedRows) || updatedRows.length !== 1 || updatedRows[0]?.id !== shotId) {
+    logFailure("patchShot", result.response.status, "The updated row was not confirmed");
+    return { error: "The database did not confirm that exactly one shot was updated." };
   }
   return { error: null };
 }

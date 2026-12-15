@@ -152,7 +152,7 @@ Medium effort. Eliminates delete-and-retype, makes History scannable at a glance
   - `draft`, `date` — client arguments. Validated with `checkShot(draft, date)`; invalid input returns `{ ok: false, error, field }` before any network call.
   - Supabase HTTP response — `4xx`: returns refused error (`"Could not update the shot. Check the database connection and permissions."`); `5xx`/timeout/network: returns unanswered error (`"The database did not answer, so this shot may or may not have been updated. Reload History to check."`); `2xx` not confirming exact 1 row with matching `id`: returns `"The database did not confirm that exactly one shot was updated."`.
 - **What to build.**
-  - [ ] In `web/src/lib/supabase.ts`, extend `DatabaseRequest.method` to include `"PATCH"` and export:
+  - [x] In `web/src/lib/supabase.ts`, extend `DatabaseRequest.method` to include `"PATCH"` and export:
 
     ```ts
     export async function patchShot(
@@ -162,7 +162,7 @@ Medium effort. Eliminates delete-and-retype, makes History scannable at a glance
     ```
 
     Calls `requestShots("patchShot", { query: "?id=eq." + shotId + "&select=id", method: "PATCH", prefer: "return=representation", body: JSON.stringify(row) })`, mirrors `removeShot`'s status handling and single-row confirmation, and logs only status/message on failure.
-  - [ ] In `web/src/actions/shots.ts`, extend `ActionResult` with optional `field?: ShotField` (also returned from `createShot` on validation failure) and export:
+  - [x] In `web/src/actions/shots.ts`, extend `ActionResult` with optional `field?: ShotField` (also returned from `createShot` on validation failure) and export:
 
     ```ts
     export async function updateShot(
@@ -173,9 +173,10 @@ Medium effort. Eliminates delete-and-retype, makes History scannable at a glance
     ```
 
     Validates `shotId` and `checkShot(draft, date)`, calls `patchShot`, and calls `revalidateShotPages()` only on success.
-  - [ ] Boundary self-probe: verify no schema change, `PATCH` is idempotent on retry with same payload, failure copy distinguishes refused vs unanswered, and no secrets/rows are logged.
+  - [x] Boundary self-probe: verify no schema change, `PATCH` is idempotent on retry with same payload, failure copy distinguishes refused vs unanswered, and no secrets/rows are logged.
 - **Tests.** Extend `web/src/lib/__tests__/supabase.test.ts` (for `patchShot`: ok 1-row, 4xx refused, 5xx/network unanswered, 0-row/mismatched-id unconfirmed) and `web/src/actions/__tests__/shots.test.ts` (for `updateShot`: invalid ID, invalid draft returning `field`, db failure not revalidating, success revalidating all 3 routes). Run `npx vitest run src/lib/__tests__/supabase.test.ts src/actions/__tests__/shots.test.ts` from `web/`.
 - **Acceptance:** Both test files, `npm run lint`, and `npx tsc --noEmit` pass from `web/`.
+- **As built:** Claude Opus 5.5, 2026-12-14. Interface as planned. `createShot` and `updateShot` return `checkShot`'s failure as is, so `field` is left out, not `undefined`, when no field is named; `createShot` failures now carry `field` too. `updateShot` refuses a bad ID before checking the draft. An edit rewrites every column of the row and the last save wins. An unknown or hidden ID gives "did not confirm", not "refused", the same as `removeShot`. Checks: the two test files, lint, `tsc`.
 
 ### CR2.2 — Add shared target-ratio control, History date grouping, URL bean sync, and recipe templates
 

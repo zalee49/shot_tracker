@@ -1,12 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { checkShot, type ShotDraft } from "@/lib/intake";
-import { insertShot, removeShot } from "@/lib/supabase";
+import { checkShot, type ShotDraft, type ShotField } from "@/lib/intake";
+import { insertShot, patchShot, removeShot } from "@/lib/supabase";
 
 export interface ActionResult {
   ok: boolean;
   error?: string;
+  field?: ShotField;
 }
 
 function revalidateShotPages() {
@@ -18,7 +19,7 @@ function revalidateShotPages() {
 export async function createShot(draft: ShotDraft, date: string): Promise<ActionResult> {
   const checked = checkShot(draft, date);
   if (!checked.ok) {
-    return { ok: false, error: checked.error };
+    return checked;
   }
 
   const { error } = await insertShot(checked.row);
@@ -36,6 +37,29 @@ export async function deleteShot(shotId: number): Promise<ActionResult> {
   }
 
   const { error } = await removeShot(shotId);
+  if (error !== null) {
+    return { ok: false, error };
+  }
+
+  revalidateShotPages();
+  return { ok: true };
+}
+
+export async function updateShot(
+  shotId: number,
+  draft: ShotDraft,
+  date: string,
+): Promise<ActionResult> {
+  if (!Number.isInteger(shotId) || shotId < 0) {
+    return { ok: false, error: "Could not update this shot because its ID is invalid." };
+  }
+
+  const checked = checkShot(draft, date);
+  if (!checked.ok) {
+    return checked;
+  }
+
+  const { error } = await patchShot(shotId, checked.row);
   if (error !== null) {
     return { ok: false, error };
   }
