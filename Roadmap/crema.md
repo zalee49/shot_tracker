@@ -231,7 +231,8 @@ Medium effort. Eliminates delete-and-retype, makes History scannable at a glance
 
 ### Phase 2 review
 
-- [ ] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 2 where one is available.
+- [x] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 2 where one is available.
+  - Reviewed 2026-12-14 by DeepSeek V4.1 Flash: grade B, F1–F4 fixed; open: none.
 
 ---
 
