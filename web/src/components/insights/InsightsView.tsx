@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { formatRatio } from "@/lib/coaching";
 import { beanInsights } from "@/lib/insights";
-import { entriesForBean, findBean, type Bean, type LogEntry } from "@/lib/shotLog";
+import { ALL_BEANS, beanQuery, entriesForBean, findBean, type Bean, type LogEntry } from "@/lib/shotLog";
 import { useTargetRatio } from "@/lib/useTargetRatio";
 import { BeanOverview } from "./BeanOverview";
 import { ChartCard, SCORE_DOMAIN } from "./chart-theme";
@@ -23,16 +23,10 @@ import { RatioScoreScatter } from "./RatioScoreScatter";
 import { RecipeComparison } from "./RecipeComparison";
 import { TrendChart } from "./TrendChart";
 
-const ALL_BEANS = "__all__";
-
-function beanQuery(bean: string): string {
-  return `?bean=${encodeURIComponent(bean)}`;
-}
-
 interface InsightsViewProps {
   entries: LogEntry[];
   beans: Bean[];
-  /** The bean from `?bean=`; missing, `__all__` or unknown opens "All beans" (or the only bean). */
+  /** The bean from `?bean=`; missing or unknown opens "All beans" (or the only bean). */
   initialBean?: string;
 }
 
@@ -59,7 +53,7 @@ export function InsightsView({ entries, beans, initialBean }: InsightsViewProps)
 
   function chooseBean(bean: string) {
     setSelectedBean(bean);
-    router.replace(`/insights${bean === ALL_BEANS ? "" : beanQuery(bean)}`, { scroll: false });
+    router.replace(`/insights${beanQuery(bean)}`, { scroll: false });
   }
 
   function openBean(bean: string) {
@@ -88,7 +82,7 @@ export function InsightsView({ entries, beans, initialBean }: InsightsViewProps)
         </div>
         <div className="flex items-center gap-3 text-xs">
           <Link
-            href={`/history${activeBean === ALL_BEANS ? "" : beanQuery(activeBean)}`}
+            href={`/history${beanQuery(activeBean)}`}
             className="flex items-center gap-1 font-semibold text-primary hover:underline"
           >
             View in History

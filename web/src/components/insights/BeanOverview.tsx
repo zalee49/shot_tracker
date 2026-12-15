@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatRatio } from "@/lib/coaching";
 import { displayDate, scoreText, scoreTier } from "@/lib/format";
 import { allBeanSummaries, type BeanSummary } from "@/lib/insights";
-import type { LogEntry } from "@/lib/shotLog";
+import { beanQuery, type LogEntry } from "@/lib/shotLog";
 import { cn } from "@/lib/utils";
 import { recipeSummary } from "./chart-theme";
 
@@ -106,7 +106,7 @@ function BeanCard({
           View trends
         </Button>
         <Link
-          href={`/history?bean=${encodeURIComponent(bean.name)}`}
+          href={`/history${beanQuery(bean.name)}`}
           className="flex items-center gap-1 px-1 py-2 text-xs font-semibold text-primary hover:underline"
         >
           History

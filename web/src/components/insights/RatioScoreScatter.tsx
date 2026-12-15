@@ -52,11 +52,14 @@ export function RatioScoreScatter({ points, targetRatio }: RatioScoreScatterProp
         />
         <ReferenceLine
           x={targetRatio}
+          ifOverflow="extendDomain"
           stroke="var(--muted-foreground)"
           strokeDasharray="4 3"
           label={{
             value: `target ${targetRatio.toFixed(2)}`,
-            position: "insideTopLeft",
+            position: points.every((point) => point.ratio <= targetRatio)
+              ? "insideTopRight"
+              : "insideTopLeft",
             fill: "var(--muted-foreground)",
             fontSize: 10,
             offset: 8,

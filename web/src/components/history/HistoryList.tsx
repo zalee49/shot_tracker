@@ -22,16 +22,10 @@ import {
   type HistorySort,
 } from "@/lib/history";
 import { formatRatio } from "@/lib/coaching";
-import { findBean, type Bean, type LogEntry } from "@/lib/shotLog";
+import { ALL_BEANS, beanQuery, findBean, type Bean, type LogEntry } from "@/lib/shotLog";
 import { useTargetRatio } from "@/lib/useTargetRatio";
 import { useToday } from "@/lib/useToday";
 import { ShotCard } from "./ShotCard";
-
-const ALL_BEANS = "__all__";
-
-function beanQuery(bean: string): string {
-  return `?bean=${encodeURIComponent(bean)}`;
-}
 
 interface HistoryListProps {
   entries: LogEntry[];
@@ -78,7 +72,7 @@ export function HistoryList({ entries, beans, initialBean }: HistoryListProps) {
 
   function chooseBean(bean: string) {
     setBeanFilter(bean);
-    router.replace(`/history${bean === ALL_BEANS ? "" : beanQuery(bean)}`, { scroll: false });
+    router.replace(`/history${beanQuery(bean)}`, { scroll: false });
   }
 
   function clearSearch() {

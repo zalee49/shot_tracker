@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildShotLog, entriesForBean, findBean } from "../shotLog";
+import { ALL_BEANS, beanFromQuery, beanQuery, buildShotLog, entriesForBean, findBean } from "../shotLog";
 import type { Shot } from "../shots";
 
 function shot(overrides: Partial<Shot>): Shot {
@@ -97,5 +97,17 @@ describe("finding a bean", () => {
 
   it("matches nothing for a blank name, even when blank shots exist", () => {
     expect(entriesForBean(buildShotLog([shot({ id: 1 })]).entries, "")).toEqual([]);
+  });
+});
+
+describe("History and Insights bean links", () => {
+  it("keeps a literal __all__ bean distinct from the overview", () => {
+    expect(ALL_BEANS).not.toBe("__all__");
+    expect(beanFromQuery({ bean: "__all__" })).toBeUndefined();
+    expect(beanFromQuery({ bean: ["A", "B"] })).toBeUndefined();
+    for (const name of ["__all__", "Kenya & Co", "A+B"]) {
+      const params = new URLSearchParams(beanQuery(name));
+      expect(beanFromQuery(Object.fromEntries(params))).toBe(name);
+    }
   });
 });

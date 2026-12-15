@@ -1,5 +1,25 @@
 import { normalizeText, type Shot } from "./shots";
 
+// Select requires a nonempty value. A normalized bean name can never be whitespace.
+export const ALL_BEANS = " ";
+
+export interface BeanQuery {
+  bean?: string | string[];
+  literal?: string | string[];
+}
+
+export function beanFromQuery({ bean, literal }: BeanQuery): string | undefined {
+  if (typeof bean !== "string" || (bean === "__all__" && literal !== "1")) return undefined;
+  return bean;
+}
+
+export function beanQuery(bean: string): string {
+  if (bean === ALL_BEANS) return "";
+  // Keep existing overview links working even when a bean is named "__all__".
+  if (bean === "__all__") return "?bean=__all__&literal=1";
+  return `?bean=${encodeURIComponent(bean)}`;
+}
+
 export interface Bean {
   name: string;
   latestShot: Shot;

@@ -1,14 +1,14 @@
 import { HistoryList } from "@/components/history/HistoryList";
 import { EmptyState, StatusBanners } from "@/components/StatusBanners";
-import { buildShotLog } from "@/lib/shotLog";
+import { beanFromQuery, buildShotLog, type BeanQuery } from "@/lib/shotLog";
 import { fetchShots } from "@/lib/supabase";
 
 export default async function HistoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ bean?: string | string[] }>;
+  searchParams: Promise<BeanQuery>;
 }) {
-  const [{ shots, error, skippedRows }, { bean }] = await Promise.all([
+  const [{ shots, error, skippedRows }, query] = await Promise.all([
     fetchShots(),
     searchParams,
   ]);
@@ -31,7 +31,7 @@ export default async function HistoryPage({
         <HistoryList
           entries={entries}
           beans={beans}
-          initialBean={typeof bean === "string" ? bean : undefined}
+          initialBean={beanFromQuery(query)}
         />
       )}
     </div>
