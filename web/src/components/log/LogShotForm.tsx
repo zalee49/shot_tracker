@@ -53,7 +53,7 @@ import { ShotTimer } from "./ShotTimer";
 const NEW_BEAN = "__new__";
 
 /** The control each field's error is shown under and focused on. */
-const FIELD_IDS: Partial<Record<ShotField, string>> = {
+export const FIELD_IDS: Partial<Record<ShotField, string>> = {
   bean_name: "bean-name",
   roaster: "roaster",
   origin: "origin",
@@ -86,8 +86,8 @@ interface LogShotFormProps {
   disabled: boolean;
 }
 
-type SetField = <Key extends keyof ShotDraft>(key: Key, value: ShotDraft[Key]) => void;
-type ErrorFor = (field: ShotField) => string | undefined;
+export type SetField = <Key extends keyof ShotDraft>(key: Key, value: ShotDraft[Key]) => void;
+export type ErrorFor = (field: ShotField) => string | undefined;
 
 function todayISO(): string {
   const now = new Date();
@@ -123,7 +123,7 @@ function draftFromTemplate(shot: Shot, bean: Bean | null): ShotDraft {
   };
 }
 
-function invalidProps(id: string, error: string | undefined) {
+export function invalidProps(id: string, error: string | undefined) {
   return error ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {};
 }
 
@@ -482,7 +482,7 @@ export function LogShotForm({ beans, lastShot, templateShot, disabled }: LogShot
   );
 }
 
-function FieldError({ id, error }: { id: string; error: string | undefined }) {
+export function FieldError({ id, error }: { id: string; error: string | undefined }) {
   if (!error) return null;
   return (
     <p id={`${id}-error`} className="text-xs font-medium text-destructive">
@@ -498,7 +498,7 @@ interface BeanDetailInputsProps {
   showName: boolean;
 }
 
-function BeanDetailInputs({ fields, setField, errorFor, showName }: BeanDetailInputsProps) {
+export function BeanDetailInputs({ fields, setField, errorFor, showName }: BeanDetailInputsProps) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {showName && (
@@ -613,7 +613,7 @@ interface NumberFieldProps {
   error: string | undefined;
 }
 
-function NumberField({ id, label, name, value, onChange, onStep, limits, error }: NumberFieldProps) {
+export function NumberField({ id, label, name, value, onChange, onStep, limits, error }: NumberFieldProps) {
   return (
     <div className="min-w-0 space-y-2">
       <Label htmlFor={id}>{label}</Label>
@@ -659,7 +659,7 @@ interface TastingNoteChipsProps {
   onChange: (notes: string) => void;
 }
 
-function TastingNoteChips({ notes, onChange }: TastingNoteChipsProps) {
+export function TastingNoteChips({ notes, onChange }: TastingNoteChipsProps) {
   const parts = noteParts(notes);
   return (
     <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick tasting notes">
