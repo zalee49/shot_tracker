@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Coffee, Minus, Pencil, Plus, SlidersHorizontal, Star } from "lucide-react";
+import { Coffee, History, Minus, Pencil, Plus, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,11 +20,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { TargetRatioPopover } from "@/components/TargetRatioPopover";
 import { createShot } from "@/actions/shots";
 import { brewRatio, formatRatio, ratioFlag } from "@/lib/coaching";
 import {
@@ -33,9 +29,10 @@ import {
   ROAST_LEVELS,
   TASTING_NOTE_CHIPS,
 } from "@/lib/constants";
-import { roastAgeLabel } from "@/lib/format";
+import { displayDate, roastAgeLabel } from "@/lib/format";
 import {
   checkShot,
+  draftFromShot,
   nextDraft,
   startDraft,
   stepRecipeValue,
@@ -84,6 +81,8 @@ const BEAN_DETAIL_FIELDS: ShotField[] = [
 interface LogShotFormProps {
   beans: Bean[];
   lastShot: Shot | null;
+  /** A past shot whose recipe starts the form, from `/?from=<id>`. */
+  templateShot?: Shot | null;
   disabled: boolean;
 }
 
@@ -108,6 +107,22 @@ function useToday(): string {
   return useSyncExternalStore(subscribeToNothing, todayISO, () => "");
 }
 
+/** A new shot from a past shot's recipe, with its saved bean's current details. */
+function draftFromTemplate(shot: Shot, bean: Bean | null): ShotDraft {
+  const fromShot = nextDraft(draftFromShot(shot));
+  if (!bean) return fromShot;
+  const current = draftFromShot(bean.latestShot);
+  return {
+    ...fromShot,
+    bean_name: current.bean_name,
+    roaster: current.roaster,
+    origin: current.origin,
+    roast_level: current.roast_level,
+    process_method: current.process_method,
+    roast_date: current.roast_date,
+  };
+}
+
 function invalidProps(id: string, error: string | undefined) {
   return error ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : {};
 }
@@ -130,15 +145,21 @@ function toggleNote(notes: string, note: string): string {
   return (kept.length < parts.length ? kept : [...parts, note]).join(", ");
 }
 
-export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
+export function LogShotForm({ beans, lastShot, templateShot, disabled }: LogShotFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [targetRatio, setTargetRatio] = useTargetRatio();
+  const [targetRatio] = useTargetRatio();
   const today = useToday();
 
-  const initialBean = beans.length > 0 ? beans[0] : null;
+  const templateBean = templateShot ? findBean(beans, templateShot.bean_name) : null;
+  const initialBean = templateShot ? templateBean : beans.length > 0 ? beans[0] : null;
   const [beanChoice, setBeanChoice] = useState(initialBean ? initialBean.name : NEW_BEAN);
-  const [draft, setDraft] = useState(() => startDraft(lastShot, initialBean?.latestShot ?? null));
+  const [draft, setDraft] = useState(() =>
+    templateShot
+      ? draftFromTemplate(templateShot, templateBean)
+      : startDraft(lastShot, initialBean?.latestShot ?? null),
+  );
+  const [showTemplateNotice, setShowTemplateNotice] = useState(Boolean(templateShot));
   const [chosenDate, setChosenDate] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [fieldError, setFieldError] = useState<{ field?: ShotField; message: string } | null>(
@@ -224,6 +245,24 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
       onSubmit={handleSubmit}
       className="grid gap-4 md:grid-cols-[1.45fr_1fr] md:gap-5"
     >
+      {templateShot && showTemplateNotice && (
+        <div className="flex items-center gap-2.5 rounded-lg border border-primary/25 bg-accent px-3.5 py-2 text-sm text-accent-foreground md:col-span-2">
+          <History className="size-4 shrink-0" />
+          <p role="status" className="min-w-0 flex-1 wrap-anywhere">
+            {`Loaded recipe from ${templateShot.bean_name || "an unnamed bean"} (${displayDate(templateShot.date)})`}
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-8 shrink-0"
+            onClick={() => setShowTemplateNotice(false)}
+            aria-label="Dismiss loaded recipe notice"
+          >
+            <X />
+          </Button>
+        </div>
+      )}
       <div className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm md:col-span-2">
         <div className="bean-panel space-y-2 p-4 text-white md:px-6 md:py-5">
           <Label htmlFor="bean-select" className="text-xs font-semibold uppercase tracking-[0.15em] text-[#f1c695]">
@@ -305,40 +344,7 @@ export function LogShotForm({ beans, lastShot, disabled }: LogShotFormProps) {
               className="tnum h-10 w-auto bg-card"
               {...invalidProps("shot-date", errorFor("date"))}
             />
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="size-10 shrink-0 bg-card"
-                  title="Target brew ratio"
-                >
-                  <SlidersHorizontal className="size-4" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-72 space-y-2">
-                <Label htmlFor="target-ratio">Target brew ratio</Label>
-                <Input
-                  id="target-ratio"
-                  type="number"
-                  inputMode="decimal"
-                  min={1}
-                  max={4}
-                  step={0.1}
-                  value={targetRatio}
-                  onChange={(event) => {
-                    const value = parseFloat(event.target.value);
-                    if (Number.isFinite(value)) setTargetRatio(value);
-                  }}
-                  className="h-10"
-                />
-                <p className="text-xs text-muted-foreground">
-                  A 1:2 ratio means 18g in and 36g out. Used for ratio guidance and the
-                  target line in Insights.
-                </p>
-              </PopoverContent>
-            </Popover>
+            <TargetRatioPopover />
           </div>
         </div>
         <FieldError id="shot-date" error={errorFor("date")} />

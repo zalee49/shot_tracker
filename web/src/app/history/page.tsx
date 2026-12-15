@@ -3,8 +3,15 @@ import { EmptyState, StatusBanners } from "@/components/StatusBanners";
 import { buildShotLog } from "@/lib/shotLog";
 import { fetchShots } from "@/lib/supabase";
 
-export default async function HistoryPage() {
-  const { shots, error, skippedRows } = await fetchShots();
+export default async function HistoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ bean?: string | string[] }>;
+}) {
+  const [{ shots, error, skippedRows }, { bean }] = await Promise.all([
+    fetchShots(),
+    searchParams,
+  ]);
   const { entries, beans } = buildShotLog(shots);
 
   return (
@@ -21,7 +28,11 @@ export default async function HistoryPage() {
       ) : entries.length === 0 ? (
         <EmptyState>Your first shot will appear here after you log it.</EmptyState>
       ) : (
-        <HistoryList entries={entries} beans={beans} />
+        <HistoryList
+          entries={entries}
+          beans={beans}
+          initialBean={typeof bean === "string" ? bean : undefined}
+        />
       )}
     </div>
   );

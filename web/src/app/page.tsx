@@ -1,11 +1,27 @@
 import { LogShotForm } from "@/components/log/LogShotForm";
 import { StatusBanners } from "@/components/StatusBanners";
 import { buildShotLog } from "@/lib/shotLog";
+import type { Shot } from "@/lib/shots";
 import { fetchShots } from "@/lib/supabase";
 
-export default async function LogShotPage() {
-  const { shots, error, skippedRows } = await fetchShots();
+/** The shot named by `?from=<id>`; anything else loads no template. */
+function findTemplateShot(shots: Shot[], from: string | string[] | undefined): Shot | null {
+  if (typeof from !== "string" || !/^\d+$/.test(from)) return null;
+  const id = Number(from);
+  return shots.find((shot) => shot.id === id) ?? null;
+}
+
+export default async function LogShotPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string | string[] }>;
+}) {
+  const [{ shots, error, skippedRows }, { from }] = await Promise.all([
+    fetchShots(),
+    searchParams,
+  ]);
   const { beans, lastShot } = buildShotLog(shots);
+  const templateShot = findTemplateShot(shots, from);
 
   return (
     <div>
@@ -16,7 +32,12 @@ export default async function LogShotPage() {
         </p>
       </div>
       <StatusBanners error={error} skippedRows={skippedRows} />
-      <LogShotForm beans={beans} lastShot={lastShot} disabled={error !== null} />
+      <LogShotForm
+        beans={beans}
+        lastShot={lastShot}
+        templateShot={templateShot}
+        disabled={error !== null}
+      />
     </div>
   );
 }
