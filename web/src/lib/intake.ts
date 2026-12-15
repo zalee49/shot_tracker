@@ -31,9 +31,11 @@ export interface ShotDraft {
   tasting_notes: string;
 }
 
+export type ShotField = keyof ShotDraft | "date";
+
 export type CheckedShot =
   | { ok: true; row: NewShotRow }
-  | { ok: false; error: string };
+  | { ok: false; error: string; field?: ShotField };
 
 type RecipeField = "dose" | "yield" | "brew_time" | "temperature";
 
@@ -47,13 +49,18 @@ const DEFAULT_SCORE = 6;
 
 const INVALID_FIELDS = "Some fields are invalid. Check the form and try again.";
 
-function prefillNumber(field: RecipeField, lastShot: Shot | null): string {
-  const { min, max, step } = RECIPE_LIMITS[field];
-  const value =
-    coerceNumber(lastShot?.[field], { minimum: min, maximum: max }) ?? DEFAULT_RECIPE[field];
+function snapRecipeNumber(field: RecipeField, value: number): string {
+  const { min, step } = RECIPE_LIMITS[field];
   // Browsers count steps from `min`, so snap from there; toFixed drops float noise.
   const snapped = min + Math.round((value - min) / step) * step;
   return String(Number(snapped.toFixed(2)));
+}
+
+function prefillNumber(field: RecipeField, lastShot: Shot | null): string {
+  const { min, max } = RECIPE_LIMITS[field];
+  const value =
+    coerceNumber(lastShot?.[field], { minimum: min, maximum: max }) ?? DEFAULT_RECIPE[field];
+  return snapRecipeNumber(field, value);
 }
 
 function knownOption(options: readonly string[], value: string): string {
@@ -96,8 +103,54 @@ export function startDraft(lastShot: Shot | null, bean: Shot | null): ShotDraft 
   };
 }
 
+/** Switch to a saved bean and its last recipe, or to a new bean keeping the current recipe. */
 export function withBean(draft: ShotDraft, bean: Shot | null): ShotDraft {
-  return { ...draft, ...beanFields(bean) };
+  if (!bean) return { ...draft, ...beanFields(null) };
+  return {
+    ...draft,
+    ...beanFields(bean),
+    dose: prefillNumber("dose", bean),
+    yield: prefillNumber("yield", bean),
+    brew_time: prefillNumber("brew_time", bean),
+    temperature: prefillNumber("temperature", bean),
+    grind_size: bean.grind_size,
+  };
+}
+
+function knownAdjustments(grindDirection: string): string[] {
+  const known = grindDirection
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => (ADJUSTMENT_OPTIONS as readonly string[]).includes(item));
+  return [...new Set(known)];
+}
+
+function storedScore(rating: number | null): number {
+  if (rating === null || !Number.isFinite(rating)) return DEFAULT_SCORE;
+  const { min, max } = RECIPE_LIMITS.rating;
+  return Math.min(max, Math.max(min, Math.round(rating)));
+}
+
+/** A stored shot as the log form would show it; unknown adjustments are dropped. */
+export function draftFromShot(shot: Shot): ShotDraft {
+  return {
+    ...startDraft(shot, shot),
+    adjustments: knownAdjustments(shot.grind_direction),
+    rating: storedScore(shot.rating),
+    tasting_notes: shot.tasting_notes,
+  };
+}
+
+/** Move a recipe number one step up or down, kept within its limits; blank starts from the default. */
+export function stepRecipeValue(
+  current: string,
+  field: RecipeField,
+  deltaSteps: 1 | -1,
+): string {
+  const { min, max, step } = RECIPE_LIMITS[field];
+  const value = coerceNumber(current.trim()) ?? DEFAULT_RECIPE[field];
+  const stepped = Math.min(max, Math.max(min, value + deltaSteps * step));
+  return snapRecipeNumber(field, stepped);
 }
 
 /** Keep the bean and recipe for the next shot; clear what belongs to one shot. */
@@ -165,11 +218,19 @@ const shotSchema = z.object({
     .refine((value) => normalizeDate(value) === value, INVALID_FIELDS),
 });
 
+function issueField(path: readonly PropertyKey[]): ShotField | undefined {
+  if (path[0] === "date") return "date";
+  if (path[0] === "draft" && typeof path[1] === "string") return path[1] as keyof ShotDraft;
+  return undefined;
+}
+
 /** Check a draft and its shot date; returns the row to store or the first problem found. */
 export function checkShot(draft: unknown, date: unknown): CheckedShot {
   const parsed = shotSchema.safeParse({ draft, date });
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0].message };
+    const { message, path } = parsed.error.issues[0];
+    const field = issueField(path);
+    return field ? { ok: false, error: message, field } : { ok: false, error: message };
   }
   const { adjustments, ...shot } = parsed.data.draft;
   return {

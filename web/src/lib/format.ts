@@ -16,3 +16,31 @@ export function scoreText(rating: number | null): string {
   if (!rating) return "Not scored";
   return `${Math.trunc(rating)}/10`;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function dayNumber(value: string | null): number | null {
+  const normalized = normalizeDate(value);
+  if (!normalized) return null;
+  const [year, month, day] = normalized.split("-").map(Number);
+  return Date.UTC(year, month - 1, day) / DAY_MS;
+}
+
+/** Whole days from roast to the reference date; `null` if either is unknown or the roast is later. */
+export function roastAgeDays(
+  roastDate: string | null,
+  referenceDate: string | null,
+): number | null {
+  const roasted = dayNumber(roastDate);
+  const reference = dayNumber(referenceDate);
+  if (roasted === null || reference === null || roasted > reference) return null;
+  return reference - roasted;
+}
+
+export function roastAgeLabel(
+  roastDate: string | null,
+  referenceDate: string | null,
+): string | null {
+  const days = roastAgeDays(roastDate, referenceDate);
+  return days === null ? null : `${days}d off roast`;
+}

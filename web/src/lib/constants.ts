@@ -13,6 +13,19 @@ export const ADJUSTMENT_OPTIONS = [
   "Less Yield",
 ] as const;
 
+export const TASTING_NOTE_CHIPS = [
+  "Sweet",
+  "Balanced",
+  "Juicy",
+  "Chocolatey",
+  "Nutty",
+  "Floral",
+  "Sour",
+  "Bitter",
+  "Syrupy",
+  "Thin",
+] as const;
+
 /** The only place recipe and score limits are stated; `step` is the form input's increment. */
 export const RECIPE_LIMITS = {
   dose: { min: 0.1, max: 30, step: 0.1 },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { brewRatio, ratioFlag } from "../coaching";
 import { metricDeltas } from "../deltas";
+import { roastAgeDays, roastAgeLabel } from "../format";
 import { parseGrindSize } from "../grind";
 import {
   coerceNumber,
@@ -118,5 +119,38 @@ describe("grind parsing (port of parse_grind_size)", () => {
     expect(parseGrindSize("-1.5")).toBe(-1.5);
     expect(parseGrindSize("coarse")).toBeNull();
     expect(parseGrindSize("")).toBeNull();
+  });
+});
+
+describe("roast age", () => {
+  it("counts whole days from roast to the reference date", () => {
+    expect(roastAgeDays("2026-07-01", "2026-07-15")).toBe(14);
+    expect(roastAgeDays("2026-02-20", "2026-03-10")).toBe(18);
+    expect(roastAgeDays("2026-03-01", "2026-03-31")).toBe(30);
+    expect(roastAgeLabel("2026-07-01", "2026-07-15")).toBe("14d off roast");
+  });
+
+  it("reads the same day as zero days", () => {
+    expect(roastAgeDays("2026-07-07", "2026-07-07")).toBe(0);
+    expect(roastAgeLabel("2026-07-07", "2026-07-07")).toBe("0d off roast");
+  });
+
+  it("returns null for a missing date", () => {
+    expect(roastAgeDays(null, "2026-07-07")).toBeNull();
+    expect(roastAgeDays("2026-07-01", null)).toBeNull();
+    expect(roastAgeDays("", "2026-07-07")).toBeNull();
+    expect(roastAgeLabel(null, "2026-07-07")).toBeNull();
+  });
+
+  it("returns null for a malformed date", () => {
+    expect(roastAgeDays("2026-02-30", "2026-03-10")).toBeNull();
+    expect(roastAgeDays("07/01/2026", "2026-07-07")).toBeNull();
+    expect(roastAgeDays("2026-07-01", "soon")).toBeNull();
+    expect(roastAgeLabel("not a date", "2026-07-07")).toBeNull();
+  });
+
+  it("returns null when the roast date is after the reference date", () => {
+    expect(roastAgeDays("2026-07-08", "2026-07-07")).toBeNull();
+    expect(roastAgeLabel("2026-07-08", "2026-07-07")).toBeNull();
   });
 });

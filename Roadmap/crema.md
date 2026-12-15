@@ -76,8 +76,8 @@ Medium effort. Highest daily payoff: switching beans loads its recipe and last-s
   - `roastDate` and `referenceDate` in `roastAgeDays` — `string | null`. Either missing, malformed, or `roastDate` after `referenceDate`: returns `null` (fail closed, never negative days).
   - `draft` and `date` in `checkShot` — user input. Invalid field: returns `{ ok: false, error, field }` where `field` is the offending `keyof ShotDraft | "date"` (or omitted when the root payload shape itself is invalid).
 - **What to build.**
-  - [ ] In `web/src/lib/constants.ts`, export `TASTING_NOTE_CHIPS = ["Sweet", "Balanced", "Juicy", "Chocolatey", "Nutty", "Floral", "Sour", "Bitter", "Syrupy", "Thin"] as const`.
-  - [ ] In `web/src/lib/intake.ts`, update `CheckedShot` and add `draftFromShot` + recipe-aware `withBean` with this exact interface:
+  - [x] In `web/src/lib/constants.ts`, export `TASTING_NOTE_CHIPS = ["Sweet", "Balanced", "Juicy", "Chocolatey", "Nutty", "Floral", "Sour", "Bitter", "Syrupy", "Thin"] as const`.
+  - [x] In `web/src/lib/intake.ts`, update `CheckedShot` and add `draftFromShot` + recipe-aware `withBean` with this exact interface:
 
     ```ts
     export type ShotField = keyof ShotDraft | "date";
@@ -95,10 +95,11 @@ Medium effort. Highest daily payoff: switching beans loads its recipe and last-s
     ```
 
     `withBean(draft, bean)`: when `bean` is non-null, replaces bean metadata AND prefills `dose`, `yield`, `brew_time`, `temperature`, `grind_size` from `bean` (preserving `rating`, `tasting_notes`, `adjustments`); when `bean` is `null` (New bean), clears bean metadata and keeps current recipe numbers. `draftFromShot(shot)` converts a stored `Shot` into a full `ShotDraft` (parsing `grind_direction` back to valid `ADJUSTMENT_OPTIONS` items, preserving `rating` clamped to `RECIPE_LIMITS.rating` or default `6`, and `tasting_notes`). `stepRecipeValue` increments/decrements by `step`, clamped to `[min, max]`, formatting cleanly without float noise; if `current` is blank/invalid, starts from `DEFAULT_RECIPE[field]`.
-  - [ ] Update `checkShot` to populate `field` from `parsed.error.issues[0].path` (`path[0] === "date"` → `"date"`, `path[0] === "draft"` and string `path[1]` → `path[1] as keyof ShotDraft`).
-  - [ ] In `web/src/lib/format.ts`, export `roastAgeDays(roastDate: string | null, referenceDate: string | null): number | null` and `roastAgeLabel(roastDate: string | null, referenceDate: string | null): string | null` (returns `"0d off roast"` for same day, `"14d off roast"` for 14 days, or `null` when unavailable/negative).
+  - [x] Update `checkShot` to populate `field` from `parsed.error.issues[0].path` (`path[0] === "date"` → `"date"`, `path[0] === "draft"` and string `path[1]` → `path[1] as keyof ShotDraft`).
+  - [x] In `web/src/lib/format.ts`, export `roastAgeDays(roastDate: string | null, referenceDate: string | null): number | null` and `roastAgeLabel(roastDate: string | null, referenceDate: string | null): string | null` (returns `"0d off roast"` for same day, `"14d off roast"` for 14 days, or `null` when unavailable/negative).
 - **Tests.** Extend `web/src/lib/__tests__/intake.test.ts` and `web/src/lib/__tests__/logic.test.ts` covering: `withBean` loading a saved bean's recipe vs keeping recipe on new bean, `draftFromShot` round-trip including invalid/unknown `grind_direction` entries, `stepRecipeValue` clamping and blank-input fallback, `checkShot` returning the exact `field` for each failure branch, and `roastAgeDays`/`roastAgeLabel` for valid, same-day, missing, malformed, and future roast dates. Run `npx vitest run src/lib/__tests__/intake.test.ts src/lib/__tests__/logic.test.ts` from `web/`.
 - **Acceptance:** Focused tests, `npm run lint`, and `npx tsc --noEmit` pass from `web/`.
+- **As built:** Claude Opus 5.5, 2026-12-14. Interface as planned. `stepRecipeValue` on a blank or non-numeric value steps from the default (`+` on a blank dose gives `"18.1"`), and an out-of-range value is clamped to the limit. `draftFromShot` drops unknown and repeated adjustments and rounds and clamps a stored score. `checkShot` leaves out the `field` key, rather than setting it to `undefined`, when the draft itself is not an object. Because `withBean` now loads the saved bean's recipe, switching beans on `/` already does so before CR1.2. Checks: the two test files, lint, `tsc`.
 
 ### CR1.2 — Upgrade Log Shot with last-shot context, barista controls, shot date, and inline validation
 
