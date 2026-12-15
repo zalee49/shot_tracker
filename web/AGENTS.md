@@ -25,7 +25,8 @@ changes. For UI/runtime changes, also smoke-check `/`, `/history`, and `/insight
 
 - Copy `.env.example` to `.env.local` and fill in `SUPABASE_URL` and `SUPABASE_KEY`.
 - Keep Supabase env vars server-only; do not rename them with `NEXT_PUBLIC_`.
-- The app is URL-private/no-login: anyone with the deployed URL can browse, log, and delete shots.
+- The app is URL-private/no-login: anyone with the deployed URL can browse, log, edit, and delete
+  shots.
   Do not assume a write gate or auth layer unless one is explicitly implemented.
 
 ## Implementation Notes

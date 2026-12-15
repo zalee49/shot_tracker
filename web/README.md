@@ -29,7 +29,7 @@ bundles. All Supabase requests happen in server components and server actions
 ## Access model
 
 This is a personal, single-user tracker with no login: anyone with the URL
-can browse, log, and delete shots. Don't share the link anywhere you wouldn't
+can browse, log, edit, and delete shots. Don't share the link anywhere you wouldn't
 want random writes to your data.
 
 ## Deploying to Vercel

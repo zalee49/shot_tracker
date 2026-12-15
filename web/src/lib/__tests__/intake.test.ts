@@ -203,6 +203,16 @@ describe("draftFromShot", () => {
     });
   });
 
+  it("keeps stored recipe numbers that are off the form's step grid", () => {
+    const shot = { ...storedShot, dose: 18.25, yield: 36.25, temperature: 92.8 };
+    const draft = draftFromShot(shot);
+    expect(draft).toMatchObject({ dose: "18.25", yield: "36.25", temperature: "92.8" });
+    expect(checkShot(draft, shot.date)).toEqual({
+      ok: true,
+      row: { ...shot, id: undefined },
+    });
+  });
+
   it("keeps only known adjustments, once each", () => {
     const shot = { ...storedShot, grind_direction: "Finer,  Stronger, More Yield, Finer" };
     expect(draftFromShot(shot).adjustments).toEqual(["Finer", "More Yield"]);

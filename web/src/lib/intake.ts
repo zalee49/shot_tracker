@@ -63,6 +63,14 @@ function prefillNumber(field: RecipeField, lastShot: Shot | null): string {
   return snapRecipeNumber(field, value);
 }
 
+/** A stored recipe number as the form shows it; kept as saved when within limits. */
+function storedNumber(field: RecipeField, shot: Shot | null): string {
+  const { min, max } = RECIPE_LIMITS[field];
+  const value =
+    coerceNumber(shot?.[field], { minimum: min, maximum: max }) ?? DEFAULT_RECIPE[field];
+  return String(value);
+}
+
 function knownOption(options: readonly string[], value: string): string {
   return options.includes(value) ? value : "";
 }
@@ -134,7 +142,12 @@ function storedScore(rating: number | null): number {
 /** A stored shot as the log form would show it; unknown adjustments are dropped. */
 export function draftFromShot(shot: Shot): ShotDraft {
   return {
-    ...startDraft(shot, shot),
+    ...beanFields(shot),
+    dose: storedNumber("dose", shot),
+    yield: storedNumber("yield", shot),
+    brew_time: storedNumber("brew_time", shot),
+    temperature: storedNumber("temperature", shot),
+    grind_size: shot.grind_size,
     adjustments: knownAdjustments(shot.grind_direction),
     rating: storedScore(shot.rating),
     tasting_notes: shot.tasting_notes,

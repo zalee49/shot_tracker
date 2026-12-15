@@ -56,8 +56,8 @@ Supabase requests should stay in server components, server actions, or `src/lib/
   `web/src/lib/intake.ts`, owns delete and update validation, and revalidates `/`, `/history`, and
   `/insights` after successful writes.
 - **Access model** — this is a personal URL-private app with no login. Anyone with the deployed URL
-  can browse, log, and delete shots, so do not document or assume an auth/write gate unless one is
-  explicitly added.
+  can browse, log, edit, and delete shots, so do not document or assume an auth/write gate unless one
+  is explicitly added.
 - **Legacy Streamlit** — `coffee_app.py` remains useful for historical behavior comparisons, but new
   fixes should target `web/` unless the user asks otherwise.
 
