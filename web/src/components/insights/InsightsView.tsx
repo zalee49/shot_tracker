@@ -1,6 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowRight } from "lucide-react";
+import { TargetRatioPopover } from "@/components/TargetRatioPopover";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -13,49 +17,114 @@ import { formatRatio } from "@/lib/coaching";
 import { beanInsights } from "@/lib/insights";
 import { entriesForBean, findBean, type Bean, type LogEntry } from "@/lib/shotLog";
 import { useTargetRatio } from "@/lib/useTargetRatio";
+import { BeanOverview } from "./BeanOverview";
 import { ChartCard, SCORE_DOMAIN } from "./chart-theme";
 import { RatioScoreScatter } from "./RatioScoreScatter";
 import { RecipeComparison } from "./RecipeComparison";
 import { TrendChart } from "./TrendChart";
 
+const ALL_BEANS = "__all__";
+
+function beanQuery(bean: string): string {
+  return `?bean=${encodeURIComponent(bean)}`;
+}
+
 interface InsightsViewProps {
   entries: LogEntry[];
   beans: Bean[];
+  /** The bean from `?bean=`; missing, `__all__` or unknown opens "All beans" (or the only bean). */
+  initialBean?: string;
 }
 
-export function InsightsView({ entries, beans }: InsightsViewProps) {
-  const [selectedBean, setSelectedBean] = useState(beans[0]?.name ?? "");
+export function InsightsView({ entries, beans, initialBean }: InsightsViewProps) {
+  const router = useRouter();
+  const hasOverview = beans.length > 1;
+  const [selectedBean, setSelectedBean] = useState(initialBean ?? ALL_BEANS);
+  // A link to /insights from /insights keeps this component mounted, so follow `?bean=` when it changes.
+  const [urlBean, setUrlBean] = useState(initialBean);
+  if (initialBean !== urlBean) {
+    setUrlBean(initialBean);
+    setSelectedBean(initialBean ?? ALL_BEANS);
+  }
   const [targetRatio] = useTargetRatio();
-  const activeBean = useMemo(
-    () => (findBean(beans, selectedBean) ?? beans[0])?.name ?? "",
-    [beans, selectedBean],
+  const activeBean = useMemo(() => {
+    const match = selectedBean === ALL_BEANS ? null : findBean(beans, selectedBean);
+    if (match) return match.name;
+    return hasOverview ? ALL_BEANS : beans[0]?.name ?? "";
+  }, [beans, selectedBean, hasOverview]);
+  const shotCounts = useMemo(
+    () => new Map(beans.map((bean) => [bean.name, entriesForBean(entries, bean.name).length])),
+    [beans, entries],
   );
 
+  function chooseBean(bean: string) {
+    setSelectedBean(bean);
+    router.replace(`/insights${bean === ALL_BEANS ? "" : beanQuery(bean)}`, { scroll: false });
+  }
+
+  function openBean(bean: string) {
+    chooseBean(bean);
+    window.scrollTo({ top: 0 });
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+        <div className="w-full space-y-2 sm:w-72">
+          <Label htmlFor="insights-bean">Bean</Label>
+          <Select value={activeBean} onValueChange={chooseBean}>
+            <SelectTrigger id="insights-bean" className="h-11 w-full bg-card">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {hasOverview && <SelectItem value={ALL_BEANS}>All beans</SelectItem>}
+              {beans.map((bean) => (
+                <SelectItem key={bean.name} value={bean.name}>
+                  {bean.name} ({shotCounts.get(bean.name) ?? 0})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-center gap-3 text-xs">
+          <Link
+            href={`/history${activeBean === ALL_BEANS ? "" : beanQuery(activeBean)}`}
+            className="flex items-center gap-1 font-semibold text-primary hover:underline"
+          >
+            View in History
+            <ArrowRight className="size-3.5" />
+          </Link>
+          <TargetRatioPopover triggerLabel={`Target ${formatRatio(targetRatio)}`} />
+        </div>
+      </div>
+
+      {activeBean === ALL_BEANS ? (
+        <BeanOverview entries={entries} onOpenBean={openBean} />
+      ) : (
+        <BeanDetail entries={entries} bean={activeBean} targetRatio={targetRatio} />
+      )}
+    </div>
+  );
+}
+
+function BeanDetail({
+  entries,
+  bean,
+  targetRatio,
+}: {
+  entries: LogEntry[];
+  bean: string;
+  targetRatio: number;
+}) {
   const insights = useMemo(
-    () => beanInsights(entriesForBean(entries, activeBean).map((entry) => entry.shot)),
-    [entries, activeBean],
+    () => beanInsights(entriesForBean(entries, bean).map((entry) => entry.shot)),
+    [entries, bean],
   );
   const { averageScore, trends, ratioVsScore } = insights;
   const hasComparison = Object.values(trends).some((points) => points.length >= 2);
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="insights-bean">Bean</Label>
-        <Select value={activeBean} onValueChange={setSelectedBean}>
-          <SelectTrigger id="insights-bean" className="h-11 w-full bg-card sm:w-72">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {beans.map((bean) => (
-              <SelectItem key={bean.name} value={bean.name}>
-                {bean.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
+    <>
       <div className="grid grid-cols-3 gap-2.5">
         <StatTile label="Scored" value={`${insights.scoredCount} of ${insights.shotCount}`} />
         <StatTile
@@ -104,6 +173,8 @@ export function InsightsView({ entries, beans }: InsightsViewProps) {
                 color="var(--chart-1)"
                 format={(value) => value.toFixed(2)}
                 showRolling
+                referenceValue={targetRatio}
+                referenceLabel={`target ${formatRatio(targetRatio)}`}
               />
               <TrendChart
                 title="Brew time (s)"
@@ -116,6 +187,7 @@ export function InsightsView({ entries, beans }: InsightsViewProps) {
                 points={trends.grind}
                 color="var(--chart-1)"
                 format={(value) => String(Math.round(value * 100) / 100)}
+                emptyNote="Grind trends need two dated shots with a numeric grind size."
               />
             </div>
           </ChartCard>
@@ -130,7 +202,7 @@ export function InsightsView({ entries, beans }: InsightsViewProps) {
           )}
         </>
       )}
-    </div>
+    </>
   );
 }
 

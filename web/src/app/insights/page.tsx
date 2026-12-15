@@ -3,8 +3,15 @@ import { EmptyState, StatusBanners } from "@/components/StatusBanners";
 import { buildShotLog } from "@/lib/shotLog";
 import { fetchShots } from "@/lib/supabase";
 
-export default async function InsightsPage() {
-  const { shots, error, skippedRows } = await fetchShots();
+export default async function InsightsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ bean?: string | string[] }>;
+}) {
+  const [{ shots, error, skippedRows }, { bean }] = await Promise.all([
+    fetchShots(),
+    searchParams,
+  ]);
   const { entries, beans } = buildShotLog(shots);
 
   return (
@@ -21,7 +28,11 @@ export default async function InsightsPage() {
       ) : beans.length === 0 ? (
         <EmptyState>Trends will appear once you have shots to compare.</EmptyState>
       ) : (
-        <InsightsView entries={entries} beans={beans} />
+        <InsightsView
+          entries={entries}
+          beans={beans}
+          initialBean={typeof bean === "string" ? bean : undefined}
+        />
       )}
     </div>
   );

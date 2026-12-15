@@ -4,6 +4,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -25,6 +26,11 @@ interface TrendChartProps {
   format: (value: number) => string;
   showRolling?: boolean;
   domain?: [number, number];
+  /** Draws a dashed horizontal line at this value, such as the target ratio. */
+  referenceValue?: number;
+  referenceLabel?: string;
+  /** Shown under the title when there are too few points to chart; without it nothing renders. */
+  emptyNote?: string;
 }
 
 export function TrendChart({
@@ -34,8 +40,23 @@ export function TrendChart({
   format,
   showRolling = false,
   domain,
+  referenceValue,
+  referenceLabel,
+  emptyNote,
 }: TrendChartProps) {
-  if (points.length < 2) return null;
+  if (points.length < 2) {
+    if (!emptyNote) return null;
+    return (
+      <div className="flex flex-col">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {title}
+        </h3>
+        <p className="mt-2 flex min-h-24 flex-1 items-center justify-center rounded-lg border border-dashed border-input px-4 text-center text-xs text-muted-foreground">
+          {emptyNote}
+        </p>
+      </div>
+    );
+  }
   const hasRolling = showRolling && points.some((point) => point.rolling !== undefined);
 
   return (
@@ -68,10 +89,28 @@ export function TrendChart({
                 });
               }
               return (
-                <ChartTooltipCard title={formatChartDate(point.dateMs)} rows={rows} />
+                <ChartTooltipCard
+                  title={formatChartDate(point.dateMs)}
+                  rows={rows}
+                  context={point.context}
+                />
               );
             }}
           />
+          {referenceValue !== undefined && (
+            <ReferenceLine
+              y={referenceValue}
+              ifOverflow="extendDomain"
+              stroke="var(--muted-foreground)"
+              strokeDasharray="4 3"
+              label={referenceLabel ? {
+                value: referenceLabel,
+                position: "insideTopRight",
+                fill: "var(--muted-foreground)",
+                fontSize: 10,
+              } : undefined}
+            />
+          )}
           {hasRolling && (
             <Line
               dataKey="rolling"

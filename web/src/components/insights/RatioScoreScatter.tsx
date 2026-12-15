@@ -74,6 +74,7 @@ export function RatioScoreScatter({ points, targetRatio }: RatioScoreScatterProp
                   { label: "Brew ratio", value: point.ratio.toFixed(2) },
                   { label: "Score", value: `${point.rating}/10` },
                 ]}
+                context={point.context}
               />
             );
           }}
