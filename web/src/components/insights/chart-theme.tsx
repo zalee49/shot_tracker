@@ -35,7 +35,7 @@ export function shotAxisProps() {
 }
 
 /** "18g → 36g · 28s · Grind 11", leaving out whatever was not recorded; "" when nothing was. */
-export function recipeSummary(
+function recipeSummary(
   dose: number | null,
   yieldG: number | null,
   brewTime: number | null,

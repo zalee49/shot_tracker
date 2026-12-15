@@ -305,7 +305,7 @@ Medium effort. Makes each bean's Insights charts explain themselves: the recipe 
 - **As built:** Claude Opus 5.5, 2026-12-14. `recipeSummary` lives in `chart-theme.tsx` and leaves out whatever a shot did not record. `TrendChart` gained `emptyNote` for the Grind size slot, and its target line extends the y-axis so it stays visible when every ratio is above or below it. Checks: lint, `tsc`, production build. In the local app at 1280px and in a 390px frame, without saving: the selector shows counts and syncs `?bean=`, the target popover moves both target lines live, trend and scatter tooltips show the recipe, the History link carries the bean, no console errors. No shot had tasting notes and no bean had fewer than two grind points, so the tooltip note and the grind empty note were not seen live.
   - Scope cut (2026-12-14, operator): the "All beans" leaderboard (`BeanOverview.tsx`) and selector option were built, then removed; a missing or unknown `?bean=` opens the most recently used bean again.
   - Review fix F1 (2026-12-14): The scatter target vanished outside the recorded ratios. Its axis now includes the target.
-  - Review fix F2 (2026-12-14): A bean named `__all__` opened the overview. Insights and History now distinguish literal bean links from the overview. Removed with the overview in the scope cut, since `__all__` is now an ordinary bean name.
+  - Review fix F2 (2026-12-14): A bean named `__all__` opened the overview. Insights and History now distinguish literal bean links from the overview. The Insights half (`__all__` / `literal=1`) was removed with the overview in the scope cut; History keeps the `" "` placeholder for All beans.
 
 ### Phase 3 review
 
