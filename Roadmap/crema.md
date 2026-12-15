@@ -348,11 +348,12 @@ Low effort. Activates the dark theme already defined in CSS and eliminates navig
   - `web/src/app/history/loading.tsx` omits the filter chip row and desktop 3-column search/select bar.
   - `web/src/app/insights/loading.tsx` places a tall card *above* the 3 stat tiles instead of below.
 - **What to build.**
-  - [ ] Update `web/src/app/loading.tsx` to mirror the page title, full-width bean hero panel, and `md:grid-cols-[1.45fr_1fr]` recipe + tasting cards.
-  - [ ] Update `web/src/app/history/loading.tsx` to mirror the responsive search/bean/sort bar, filter chip strip, summary line, and 3 shot-card skeletons.
-  - [ ] Update `web/src/app/insights/loading.tsx` to mirror the bean selector + action row, 3 stat tiles, comparison card, and 2-column chart grid.
+  - [x] Update `web/src/app/loading.tsx` to mirror the page title, full-width bean hero panel, and `md:grid-cols-[1.45fr_1fr]` recipe + tasting cards.
+  - [x] Update `web/src/app/history/loading.tsx` to mirror the responsive search/bean/sort bar, filter chip strip, summary line, and 3 shot-card skeletons.
+  - [x] Update `web/src/app/insights/loading.tsx` to mirror the bean selector + action row, 3 stat tiles, comparison card, and 2-column chart grid.
 - **Tests.** Run `npm run lint` and `npx tsc --noEmit` from `web/`.
 - **Acceptance:** `npm run lint` and `npx tsc --noEmit` pass; each skeleton matches its page's desktop and mobile grid structure.
+- **As built:** Claude Opus 5.5, 2026-12-14. Each skeleton copies its page's container, grid and spacing classes, and draws cards as real bordered card shells with `Skeleton` bars inside, so outlines don't jump when the page arrives. The title bar follows `.page-title`'s height (`h-9`, `lg:h-11`), and the History subtitle takes two lines on mobile as the real text does. Log Shot assumes a saved bean is selected, so the hero includes the last-shot strip and the Edit bean details row. History shows one date heading above the three cards, and Insights assumes the trend grid and scatter both render. Heights were matched by reading the components; no skeleton was compared with its page in a browser. Checks: lint, `tsc`.
 
 ### Phase 4 review
 
