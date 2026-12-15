@@ -1,10 +1,10 @@
 # Crema: Upgrade the daily dial-in, history, and insights experience
 
-This plan upgrades the espresso tracker from a working form-and-list app into a fast, barista-friendly dial-in tool. It adds hands-on logging ergonomics beside the espresso machine, lets you edit or backdate any shot without deleting it, makes shot history and multi-bean insights effortless to scan and cross-link, and turns on the dark theme already styled in the app. All database work stays on the existing database table with no schema changes.
+This plan upgrades the espresso tracker from a working form-and-list app into a fast, barista-friendly dial-in tool. It adds hands-on logging ergonomics beside the espresso machine, lets you edit or backdate any shot without deleting it, makes shot history and each bean's insights effortless to scan and cross-link, and turns on the dark theme already styled in the app. All database work stays on the existing database table with no schema changes.
 
 > **Date:** 2026-12-14.
 > **Status:** Proposed.
-> **Goal:** Cut friction in the daily Log → Review → Dial-in loop with per-bean recipe context, hands-on mobile controls, in-place shot editing, cross-bean insights, and dark mode.
+> **Goal:** Cut friction in the daily Log → Review → Dial-in loop with per-bean recipe context, hands-on mobile controls, in-place shot editing, richer single-bean insights, and dark mode.
 > **Runtime boundary:** Local code only. Pushing and deploying are separate operator decisions.
 > **Safety boundary:** No schema change and no modification of existing rows in `shots` during development or review. Treat `web/.env.local` as live data: no builder or reviewer creates, edits, or deletes a shot against live Supabase. Tests stub `fetch` or mock `@/lib/supabase`.
 
@@ -17,7 +17,7 @@ This plan upgrades the espresso tracker from a working form-and-list app into a 
 - **Commits land on `main`,** the only branch; `AGENTS.md` allows this without asking. Do not create a branch.
 - **No self-review.** After the commit, stop. The operator chooses who reviews, and when.
 - **Before writing Next.js code,** read the relevant guide in `web/node_modules/next/dist/docs/`, as `web/AGENTS.md` requires.
-- **Phases are ordered by** daily user payoff and dependency chain: Phase 1 upgrades the morning Log Shot loop; Phase 2 adds shot editing, scannable History, and cross-page links; Phase 3 adds the cross-bean Insights overview and richer charts; Phase 4 wires up dark mode and accurate loading skeletons.
+- **Phases are ordered by** daily user payoff and dependency chain: Phase 1 upgrades the morning Log Shot loop; Phase 2 adds shot editing, scannable History, and cross-page links; Phase 3 adds richer single-bean Insights charts; Phase 4 wires up dark mode and accurate loading skeletons.
 - **Where numbers come from:** direct code audit of `web/src/` at commit `56222f8` on 2026-12-14.
 
 ---
@@ -36,11 +36,11 @@ This plan upgrades the espresso tracker from a working form-and-list app into a 
 - **Evidence:** On mobile beside an espresso machine, raw `<input type="number">` fields and a `<Slider>` thumb are slow and error-prone, and switching beans currently retains the previous bean's grind and recipe.
 - **Decision and rationale:** Accepted by the operator, 2026-12-14 (Option A). Removes the highest-frequency physical friction in daily logging.
 
-### CR-D3 — Include both dark mode and cross-bean Insights overview
+### CR-D3 — Include dark mode and richer single-bean Insights
 
-- **Proposed:** Wire up `next-themes` with a header theme toggle for the existing `.dark` CSS tokens, and add a cross-bean overview ("All beans" leaderboard + best recipes) alongside richer single-bean charts in Insights.
+- **Proposed:** Wire up `next-themes` with a header theme toggle for the existing `.dark` CSS tokens, and add richer single-bean charts in Insights. A cross-bean overview ("All beans" leaderboard + best recipes) was also proposed.
 - **Evidence:** `web/src/app/globals.css` already defines full `.dark` tokens and `web/src/components/ui/sonner.tsx` already calls `useTheme()`, while `layout.tsx` omits `ThemeProvider`. `InsightsView.tsx` only renders one bean at a time.
-- **Decision and rationale:** Accepted by the operator, 2026-12-14 (Option A). Activates already-paid-for dark styles and makes Insights useful across a rotation of beans.
+- **Decision and rationale:** Accepted by the operator, 2026-12-14 (Option A). Activates already-paid-for dark styles and makes each bean's charts more useful. Narrowed by the operator, 2026-12-14, after Phase 3 landed: no cross-bean comparison; Insights stays bean-specific (`web/AGENTS.md`).
 
 ---
 
@@ -53,7 +53,7 @@ This plan upgrades the espresso tracker from a working form-and-list app into a 
 | Recipe & score entry | 4 raw number inputs, drag `<Slider>`, no timer, toast-only errors | `−`/`+` steppers, start/stop shot timer, tappable 1–10 pills, tasting chips, inline field errors |
 | Fixing a logged shot | Delete only; shot date hardcoded to today | Edit modal on every shot + date picker on Log Shot |
 | Cross-page flow | Local `useState` bean filter; target ratio editable only on `/` | `?bean=` URL sync, `/?from=<id>` recipe template, shared target-ratio popover on all 3 pages |
-| Insights | Single-bean view; tooltips show date + 1 value; no target line on ratio trend | "All beans" leaderboard, recipe-rich tooltips, target line on ratio trend, shot counts in selector |
+| Insights | Single-bean view; tooltips show date + 1 value; no target line on ratio trend | Recipe-rich tooltips, target line on ratio trend, shot counts in selector, `?bean=` sync |
 | Theme & loading | `.dark` CSS tokens unused (`no ThemeProvider`); skeletons mismatch grids | Working Light / Dark / System toggle in header; layout-matched skeletons |
 
 ---
@@ -236,22 +236,21 @@ Medium effort. Eliminates delete-and-retype, makes History scannable at a glance
 
 ---
 
-## Phase 3 — Cross-bean Insights dashboard & richer charts (`/insights`)
+## Phase 3 — Richer single-bean Insights charts (`/insights`)
 
-Medium effort. Turns Insights from a single-bean viewer into a full dial-in dashboard across all your beans.
+Medium effort. Makes each bean's Insights charts explain themselves: the recipe behind every point, the target ratio on the trend, and links to and from History.
 
-### CR3.1 — Add cross-bean summary calculations and recipe-enriched chart points
+### CR3.1 — Add recipe-enriched chart points
 
 - **Parallel:** nothing. **Depends on:** CR-D3.
 - **Reachability:** via CR3.2.
-- **Builds:** Pure Insights calculations that rank and summarize all beans and attach recipe/note context to every chart point.
+- **Builds:** Insights calculations that attach each shot's recipe and notes to every chart point.
 - **What exists.**
-  - `web/src/lib/insights.ts` exports `TrendPoint`, `ScatterPoint`, `BeanInsights`, and `beanInsights(shots)`. `TrendPoint` holds only `{ dateMs, value, rolling? }`, and `ScatterPoint` holds only `{ dateMs, ratio, rating }`. No cross-bean aggregation exists.
+  - `web/src/lib/insights.ts` exports `TrendPoint`, `ScatterPoint`, `BeanInsights`, and `beanInsights(shots)`. `TrendPoint` holds only `{ dateMs, value, rolling? }`, and `ScatterPoint` holds only `{ dateMs, ratio, rating }`.
 - **Inputs.**
-  - `entries` (`LogEntry[]`) in `allBeanSummaries` — stored log entries in any order. Blank `bean_name`: skipped; beans with only unscored shots: `averageScore` and `bestScore` are `null`, sorted after scored beans; shots missing dose/yield: excluded from `averageRatio`.
   - Individual `Shot` fields attached to `TrendPoint`/`ScatterPoint` — optional/nullable values pass through as `null` or `""` without throwing.
 - **What to build.**
-  - [x] In `web/src/lib/insights.ts`, add `ShotContext` and extend `TrendPoint` and `ScatterPoint` + export `BeanSummary` and `allBeanSummaries`:
+  - [x] In `web/src/lib/insights.ts`, add `ShotContext` and extend `TrendPoint` and `ScatterPoint`:
 
     ```ts
     export interface ShotContext {
@@ -273,54 +272,40 @@ Medium effort. Turns Insights from a single-bean viewer into a full dial-in dash
       rating: number;
       context?: ShotContext;
     }
-    export interface BeanSummary {
-      name: string;
-      roaster: string;
-      shotCount: number;
-      scoredCount: number;
-      averageScore: number | null;
-      bestScore: number | null;
-      bestShot: Shot | null;
-      averageRatio: number | null;
-      latestDate: string | null;
-    }
-    export function allBeanSummaries(entries: LogEntry[]): BeanSummary[];
     ```
 
-    `allBeanSummaries` groups by normalized bean name (matching `shotLog` case/whitespace normalization), picks `bestShot` (highest `rating`, newest tie-breaker), and sorts beans by `bestScore` desc, then `averageScore` desc, then `shotCount` desc (unscored beans last).
   - [x] Populate `context` on every `TrendPoint` and `ScatterPoint` emitted by `beanInsights`.
-- **Tests.** Extend `web/src/lib/__tests__/insights.test.ts` covering: `allBeanSummaries` sorting (scored vs unscored, ties), best-shot selection, blank-bean exclusion, and `context` attachment on trend/scatter points. Run `npx vitest run src/lib/__tests__/insights.test.ts` from `web/`.
+- **Tests.** Extend `web/src/lib/__tests__/insights.test.ts` covering `context` attachment on trend/scatter points. Run `npx vitest run src/lib/__tests__/insights.test.ts` from `web/`.
 - **Acceptance:** Focused tests, `npm run lint`, and `npx tsc --noEmit` pass from `web/`.
-- **As built:** Claude Opus 5.5, 2026-12-14. Interface as planned. `allBeanSummaries` groups with `buildShotLog` and `entriesForBean`, so `name` is the shot log's newest spelling and matches the bean selector and `?bean=`. "Newest" inside a bean means latest `date`, then highest `id`, undated last: `bestShot` takes the newest of the top scores, `roaster` is the newest non-blank roaster (else `""`), and `latestDate` is the newest date (else `null`). Beans that tie on every rank keep most-recently-used order. Averages are not rounded, and every `TrendPoint` and `ScatterPoint` carries `context`, including after the rolling average. Checks: insights.test.ts, lint, `tsc`.
+- **As built:** Claude Opus 5.5, 2026-12-14. Interface as planned. Every `TrendPoint` and `ScatterPoint` carries `context`, including after the rolling average. `BeanSummary` and `allBeanSummaries` were also built, then removed with their tests when the operator dropped cross-bean comparison (CR-D3). Checks: insights.test.ts, lint, `tsc`.
 
-### CR3.2 — Build cross-bean Insights overview, target-ratio chart line, and recipe-rich tooltips
+### CR3.2 — Add target-ratio chart line, recipe-rich tooltips, and bean links to Insights
 
 - **Parallel:** nothing. **Depends on:** CR2.2, CR3.1; CR-D3.
 - **Reachability:** ui — Insights page at `/insights` (main nav "Insights").
-- **Builds:** An Insights page with an "All beans" leaderboard, shot counts in the bean selector, inline target-ratio control, recipe-aware chart tooltips, a target line on the ratio trend chart, and History deep-links.
+- **Builds:** An Insights page with shot counts in the bean selector, inline target-ratio control, recipe-aware chart tooltips, a target line on the ratio trend chart, and History deep-links.
 - **What exists.**
   - `web/src/components/insights/InsightsView.tsx` renders a single-bean selector (no shot counts, local `useState`), 3 stat tiles, `RecipeComparison`, 4 `TrendChart`s, and `RatioScoreScatter`.
   - `web/src/components/insights/TrendChart.tsx` returns `null` when `points.length < 2` and has no reference line or recipe details in tooltips.
   - `web/src/components/insights/RatioScoreScatter.tsx` shows only ratio and score in tooltips.
-  - CR2.2 exports `TargetRatioPopover`; CR3.1 exports `allBeanSummaries` and `ShotContext` on chart points.
+  - CR2.2 exports `TargetRatioPopover`; CR3.1 exports `ShotContext` on chart points.
 - **Inputs.**
-  - `?bean=<name>` on `/insights` — URL query param. `"__all__"` or missing: opens in "All beans" overview when `beans.length > 1` (or directly on the single bean when `beans.length === 1`). Unknown bean name: falls back to "All beans" (or first bean).
+  - `?bean=<name>` on `/insights` — URL query param. Missing, repeated or unknown: opens the most recently used bean.
   - Chart point `context` — optional/nullable fields. Missing dose/yield/time/grind/notes: omitted cleanly from tooltip footer.
 - **What to build.**
   - [x] Update `web/src/app/insights/page.tsx` to read `searchParams` (`bean?: string`) and pass `initialBean` to `InsightsView`.
-  - [x] Create `web/src/components/insights/BeanOverview.tsx`: renders ranked bean cards from `allBeanSummaries(entries)` showing bean name, roaster, shot count, best score badge, avg score, avg ratio, and best recipe summary (`18g → 36g · 28s · Grind 11`), with actions to open that bean's trends (updates `?bean=`) or jump to `/history?bean=...`.
   - [x] Update `web/src/components/insights/InsightsView.tsx`:
-    - Add `"All beans"` option at the top of the bean selector (when `beans.length > 1`), show shot count beside each bean option (`Name (12)`), sync selection with `?bean=` via `router.replace`, and mount `TargetRatioPopover` + `"View in History →"` link in the header control row.
-    - When `"All beans"` is active, render `BeanOverview`; when a specific bean is active, render the stat tiles, `RecipeComparison`, `TrendChart` grid, and `RatioScoreScatter`.
+    - Show shot count beside each bean option (`Name (12)`), sync selection with `?bean=` via `router.replace`, and mount `TargetRatioPopover` + `"View in History →"` link in the header control row.
     - Pass `referenceValue={targetRatio}` and `referenceLabel={`target ${formatRatio(targetRatio)}`}` to the Brew ratio `TrendChart`, and render a muted empty note inside the Grind size slot when `trends.grind.length < 2` instead of silently hiding it.
   - [x] Update `web/src/components/insights/TrendChart.tsx` and `RatioScoreScatter.tsx`:
     - Support optional `referenceValue` / `referenceLabel` `<ReferenceLine>` in `TrendChart`.
     - Display `point.context` recipe line (`18g → 36g · 28s · Grind 11`) and truncated tasting note inside `ChartTooltipCard` when present.
-- **Tests.** Run `npm run lint`, `npx tsc --noEmit`, and `npm run build` from `web/`. Manual verification in local dev: inspect "All beans" overview, click a bean card to drill into charts, adjust target ratio via popover and confirm both the ratio trend reference line and scatter line update live, hover/tap points to verify recipe tooltips, and click "View in History →".
+- **Tests.** Run `npm run lint`, `npx tsc --noEmit`, and `npm run build` from `web/`. Manual verification in local dev: switch beans in the selector, adjust target ratio via popover and confirm both the ratio trend reference line and scatter line update live, hover/tap points to verify recipe tooltips, and click "View in History →".
 - **Acceptance:** `npm run build`, `npm run lint`, and `npx tsc --noEmit` pass; all Insights views and cross-links work cleanly on mobile and desktop.
-- **As built:** Claude Opus 5.5, 2026-12-14. `scoreTier` moved from `ShotCard.tsx` to `web/src/lib/format.ts` so the leaderboard badges use the same colours; `recipeSummary` lives in `chart-theme.tsx` and leaves out whatever a shot did not record. `TrendChart` gained `emptyNote` for the Grind size slot, and its target line extends the y-axis so it stays visible when every ratio is above or below it. "View trends" scrolls to the top. The History link points at `/history` while "All beans" is shown. Checks: lint, `tsc`, production build. In the local app at 1280px and in a 390px frame, without saving: the overview ranks 10 beans, an unknown `?bean=` shows all beans, the selector shows counts and syncs `?bean=`, the target popover moves both target lines live, trend and scatter tooltips show the recipe, the History links carry the bean, no console errors. No shot had tasting notes and no bean had fewer than two grind points, so the tooltip note and the grind empty note were not seen live.
+- **As built:** Claude Opus 5.5, 2026-12-14. `recipeSummary` lives in `chart-theme.tsx` and leaves out whatever a shot did not record. `TrendChart` gained `emptyNote` for the Grind size slot, and its target line extends the y-axis so it stays visible when every ratio is above or below it. Checks: lint, `tsc`, production build. In the local app at 1280px and in a 390px frame, without saving: the selector shows counts and syncs `?bean=`, the target popover moves both target lines live, trend and scatter tooltips show the recipe, the History link carries the bean, no console errors. No shot had tasting notes and no bean had fewer than two grind points, so the tooltip note and the grind empty note were not seen live.
+  - Scope cut (2026-12-14, operator): the "All beans" leaderboard (`BeanOverview.tsx`) and selector option were built, then removed; a missing or unknown `?bean=` opens the most recently used bean again.
   - Review fix F1 (2026-12-14): The scatter target vanished outside the recorded ratios. Its axis now includes the target.
-  - Review fix F2 (2026-12-14): A bean named `__all__` opened the overview. Insights and History now distinguish literal bean links from the overview.
+  - Review fix F2 (2026-12-14): A bean named `__all__` opened the overview. Insights and History now distinguish literal bean links from the overview. Removed with the overview in the scope cut, since `__all__` is now an ordinary bean name.
 
 ### Phase 3 review
 
@@ -380,5 +365,6 @@ Low effort. Activates the dark theme already defined in CSS and eliminates navig
 - **No database schema changes or migrations.** Do not add columns, tables, or triggers to Supabase (no persisted flavor-tag arrays, per-bean DB target ratios, or photo uploads).
 - **No authentication or login flow.** The app remains URL-private as documented in `AGENTS.md`.
 - **No changes to `coffee_app.py`.** The legacy Streamlit app is untouched.
+- **No cross-bean comparison in Insights.** Insights stays bean-specific (operator, 2026-12-14; see CR-D3 and `web/AGENTS.md`).
 - **No bulk edit, CSV export, or undo-delete.** Keep History actions scoped to single-shot edit, template reuse, and delete.
 - **No automatic deployment or git push.** Pushing and deploying remain explicit operator decisions.

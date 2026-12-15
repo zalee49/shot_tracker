@@ -101,9 +101,8 @@ describe("finding a bean", () => {
 });
 
 describe("History and Insights bean links", () => {
-  it("keeps a literal __all__ bean distinct from the overview", () => {
-    expect(ALL_BEANS).not.toBe("__all__");
-    expect(beanFromQuery({ bean: "__all__" })).toBeUndefined();
+  it("round-trips any bean name and ignores a repeated ?bean=", () => {
+    expect(beanQuery(ALL_BEANS)).toBe("");
     expect(beanFromQuery({ bean: ["A", "B"] })).toBeUndefined();
     for (const name of ["__all__", "Kenya & Co", "A+B"]) {
       const params = new URLSearchParams(beanQuery(name));

@@ -10,11 +10,18 @@ import {
 } from "@/components/ui/collapsible";
 import { brewRatio, formatRatio, ratioFlag } from "@/lib/coaching";
 import { metricDeltas } from "@/lib/deltas";
-import { displayDate, roastAgeLabel, scoreText, scoreTier } from "@/lib/format";
+import { displayDate, roastAgeLabel, scoreText } from "@/lib/format";
 import type { Shot } from "@/lib/shots";
 import { cn } from "@/lib/utils";
 import { DeleteShotDialog } from "./DeleteShotDialog";
 import { EditShotDialog } from "./EditShotDialog";
+
+function scoreTier(rating: number | null): string {
+  if (!rating) return "bg-muted text-muted-foreground";
+  if (rating >= 8) return "bg-success-soft text-success";
+  if (rating >= 5) return "bg-accent text-accent-foreground";
+  return "bg-warning-soft text-warning";
+}
 
 interface ShotCardProps {
   shot: Shot;

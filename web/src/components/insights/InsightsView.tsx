@@ -15,9 +15,8 @@ import {
 } from "@/components/ui/select";
 import { formatRatio } from "@/lib/coaching";
 import { beanInsights } from "@/lib/insights";
-import { ALL_BEANS, beanQuery, entriesForBean, findBean, type Bean, type LogEntry } from "@/lib/shotLog";
+import { beanQuery, entriesForBean, findBean, type Bean, type LogEntry } from "@/lib/shotLog";
 import { useTargetRatio } from "@/lib/useTargetRatio";
-import { BeanOverview } from "./BeanOverview";
 import { ChartCard, SCORE_DOMAIN } from "./chart-theme";
 import { RatioScoreScatter } from "./RatioScoreScatter";
 import { RecipeComparison } from "./RecipeComparison";
@@ -26,26 +25,24 @@ import { TrendChart } from "./TrendChart";
 interface InsightsViewProps {
   entries: LogEntry[];
   beans: Bean[];
-  /** The bean from `?bean=`; missing or unknown opens "All beans" (or the only bean). */
+  /** The bean from `?bean=`; missing or unknown opens the most recently used bean. */
   initialBean?: string;
 }
 
 export function InsightsView({ entries, beans, initialBean }: InsightsViewProps) {
   const router = useRouter();
-  const hasOverview = beans.length > 1;
-  const [selectedBean, setSelectedBean] = useState(initialBean ?? ALL_BEANS);
+  const [selectedBean, setSelectedBean] = useState(initialBean ?? "");
   // A link to /insights from /insights keeps this component mounted, so follow `?bean=` when it changes.
   const [urlBean, setUrlBean] = useState(initialBean);
   if (initialBean !== urlBean) {
     setUrlBean(initialBean);
-    setSelectedBean(initialBean ?? ALL_BEANS);
+    setSelectedBean(initialBean ?? "");
   }
   const [targetRatio] = useTargetRatio();
-  const activeBean = useMemo(() => {
-    const match = selectedBean === ALL_BEANS ? null : findBean(beans, selectedBean);
-    if (match) return match.name;
-    return hasOverview ? ALL_BEANS : beans[0]?.name ?? "";
-  }, [beans, selectedBean, hasOverview]);
+  const activeBean = useMemo(
+    () => (findBean(beans, selectedBean) ?? beans[0])?.name ?? "",
+    [beans, selectedBean],
+  );
   const shotCounts = useMemo(
     () => new Map(beans.map((bean) => [bean.name, entriesForBean(entries, bean.name).length])),
     [beans, entries],
@@ -54,11 +51,6 @@ export function InsightsView({ entries, beans, initialBean }: InsightsViewProps)
   function chooseBean(bean: string) {
     setSelectedBean(bean);
     router.replace(`/insights${beanQuery(bean)}`, { scroll: false });
-  }
-
-  function openBean(bean: string) {
-    chooseBean(bean);
-    window.scrollTo({ top: 0 });
   }
 
   return (
@@ -71,7 +63,6 @@ export function InsightsView({ entries, beans, initialBean }: InsightsViewProps)
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {hasOverview && <SelectItem value={ALL_BEANS}>All beans</SelectItem>}
               {beans.map((bean) => (
                 <SelectItem key={bean.name} value={bean.name}>
                   {bean.name} ({shotCounts.get(bean.name) ?? 0})
@@ -92,11 +83,7 @@ export function InsightsView({ entries, beans, initialBean }: InsightsViewProps)
         </div>
       </div>
 
-      {activeBean === ALL_BEANS ? (
-        <BeanOverview entries={entries} onOpenBean={openBean} />
-      ) : (
-        <BeanDetail entries={entries} bean={activeBean} targetRatio={targetRatio} />
-      )}
+      <BeanDetail entries={entries} bean={activeBean} targetRatio={targetRatio} />
     </div>
   );
 }

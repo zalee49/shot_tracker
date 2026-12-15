@@ -5,18 +5,15 @@ export const ALL_BEANS = " ";
 
 export interface BeanQuery {
   bean?: string | string[];
-  literal?: string | string[];
 }
 
-export function beanFromQuery({ bean, literal }: BeanQuery): string | undefined {
-  if (typeof bean !== "string" || (bean === "__all__" && literal !== "1")) return undefined;
-  return bean;
+/** The bean named once by `?bean=`; missing or repeated gives `undefined`. */
+export function beanFromQuery({ bean }: BeanQuery): string | undefined {
+  return typeof bean === "string" ? bean : undefined;
 }
 
 export function beanQuery(bean: string): string {
   if (bean === ALL_BEANS) return "";
-  // Keep existing overview links working even when a bean is named "__all__".
-  if (bean === "__all__") return "?bean=__all__&literal=1";
   return `?bean=${encodeURIComponent(bean)}`;
 }
 

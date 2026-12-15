@@ -17,14 +17,6 @@ export function scoreText(rating: number | null): string {
   return `${Math.trunc(rating)}/10`;
 }
 
-/** Badge colours for a score: 8–10 success, 5–7 accent, 1–4 warning, unscored muted. */
-export function scoreTier(rating: number | null): string {
-  if (!rating) return "bg-muted text-muted-foreground";
-  if (rating >= 8) return "bg-success-soft text-success";
-  if (rating >= 5) return "bg-accent text-accent-foreground";
-  return "bg-warning-soft text-warning";
-}
-
 /** Today's date in the browser's time zone, as YYYY-MM-DD. */
 export function todayISO(): string {
   const now = new Date();

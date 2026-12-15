@@ -1,6 +1,5 @@
 import { brewRatio } from "./coaching";
 import { parseGrindSize } from "./grind";
-import { buildShotLog, entriesForBean, type LogEntry } from "./shotLog";
 import type { Shot } from "./shots";
 
 /** The recipe and notes of the shot behind a chart point. */
@@ -41,18 +40,6 @@ export interface BeanInsights {
   };
   ratioVsScore: ScatterPoint[];
   hasTrends: boolean;
-}
-
-export interface BeanSummary {
-  name: string;
-  roaster: string;
-  shotCount: number;
-  scoredCount: number;
-  averageScore: number | null;
-  bestScore: number | null;
-  bestShot: Shot | null;
-  averageRatio: number | null;
-  latestDate: string | null;
 }
 
 interface DatedShot {
@@ -146,57 +133,4 @@ export function beanInsights(shots: Shot[]): BeanInsights {
     ratioVsScore: ratioVsScore.reverse(),
     hasTrends: Object.values(trends).some((points) => points.length > 0),
   };
-}
-
-/** Latest date first, then highest id; a shot without a date goes last. */
-function newestFirst(a: Shot, b: Shot): number {
-  return (b.date ?? "").localeCompare(a.date ?? "") || (b.id ?? -1) - (a.id ?? -1);
-}
-
-function beanSummary(name: string, shots: Shot[]): BeanSummary {
-  const newest = [...shots].sort(newestFirst);
-  // Going newest first, only a higher score replaces the best, so the newer shot wins a tie.
-  let bestShot: Shot | null = null;
-  for (const shot of newest) {
-    if (shot.rating !== null && shot.rating > (bestShot?.rating ?? -Infinity)) bestShot = shot;
-  }
-
-  return {
-    name,
-    roaster: newest.find((shot) => shot.roaster)?.roaster ?? "",
-    shotCount: shots.length,
-    scoredCount: shots.filter((shot) => shot.rating !== null).length,
-    averageScore: average(shots.map((shot) => shot.rating)),
-    bestScore: bestShot?.rating ?? null,
-    bestShot,
-    averageRatio: average(shots.map(shotRatio)),
-    latestDate: newest.find((shot) => shot.date)?.date ?? null,
-  };
-}
-
-/** Larger first; null last. */
-function descending(a: number | null, b: number | null): number {
-  if (a === b) return 0;
-  if (a === null) return 1;
-  if (b === null) return -1;
-  return b - a;
-}
-
-/**
- * One summary per named bean, best first. Beans group and are named as in the shot log; beans
- * that tie on every rank keep its most-recently-used order.
- */
-export function allBeanSummaries(entries: LogEntry[]): BeanSummary[] {
-  const { beans } = buildShotLog(entries.map((entry) => entry.shot));
-  return beans
-    .map((bean) => {
-      const shots = entriesForBean(entries, bean.name).map((entry) => entry.shot);
-      return beanSummary(bean.name, shots);
-    })
-    .sort(
-      (a, b) =>
-        descending(a.bestScore, b.bestScore) ||
-        descending(a.averageScore, b.averageScore) ||
-        b.shotCount - a.shotCount,
-    );
 }
