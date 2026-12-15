@@ -16,7 +16,7 @@ export default function Loading() {
         <div className="min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm md:col-span-2">
           <div className="space-y-2 p-4 md:px-6 md:py-5">
             <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-8 w-full max-w-sm rounded-lg" />
+            <Skeleton className="h-11 w-full max-w-sm rounded-lg" />
             <Skeleton className="h-5 w-full max-w-xs" />
           </div>
           <div className="space-y-1.5 border-y border-border bg-muted/50 px-4 py-3 md:px-6">

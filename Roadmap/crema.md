@@ -354,11 +354,12 @@ Low effort. Activates the dark theme already defined in CSS and eliminates navig
   - [x] Update `web/src/app/insights/loading.tsx` to mirror the bean selector + action row, 3 stat tiles, comparison card, and 2-column chart grid.
 - **Tests.** Run `npm run lint` and `npx tsc --noEmit` from `web/`.
 - **Acceptance:** `npm run lint` and `npx tsc --noEmit` pass; each skeleton matches its page's desktop and mobile grid structure.
-- **As built:** Claude Opus 5.5, 2026-12-14. Each skeleton copies its page's container, grid and spacing classes, and draws cards as real bordered card shells with `Skeleton` bars inside, so outlines don't jump when the page arrives. The title bar follows `.page-title`'s height (`h-9`, `lg:h-11`), and the History subtitle takes two lines on mobile as the real text does. Log Shot assumes a saved bean is selected, so the hero includes the last-shot strip and the Edit bean details row. History shows one date heading above the three cards, and Insights assumes the trend grid and scatter both render. Heights were matched by reading the components; no skeleton was compared with its page in a browser. Checks: lint, `tsc`.
+- **As built:** Claude Opus 5.5, 2026-12-14. Each skeleton copies its page's container, grid and spacing classes, and draws cards as real bordered card shells with `Skeleton` bars inside, so outlines don't jump when the page arrives. The title bar follows `.page-title`'s height (`h-9`, `lg:h-11`), and the History subtitle takes two lines on mobile as the real text does. Log Shot assumes a saved bean is selected, so the hero includes the last-shot strip and the Edit bean details row. History shows one date heading above the three cards, and Insights assumes the trend grid and scatter both render. Heights were matched by reading the components; no skeleton was compared with its page in a browser. Checks: lint, `tsc`. Review fix F1 (2026-12-14): the Log Shot bean-select skeleton now matches the 44px trigger height instead of standing in at 32px.
 
 ### Phase 4 review
 
-- [ ] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 4 where one is available.
+- [x] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 4 where one is available.
+  - Reviewed 2026-12-14 by DeepSeek V4.1 Flash: grade A, F1 fixed; open: none.
 
 ---
 
