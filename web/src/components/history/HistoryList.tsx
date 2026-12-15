@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Search, X } from "lucide-react";
@@ -24,27 +24,10 @@ import {
 import { formatRatio } from "@/lib/coaching";
 import { findBean, type Bean, type LogEntry } from "@/lib/shotLog";
 import { useTargetRatio } from "@/lib/useTargetRatio";
+import { useToday } from "@/lib/useToday";
 import { ShotCard } from "./ShotCard";
 
 const ALL_BEANS = "__all__";
-
-function todayISO(): string {
-  const now = new Date();
-  return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-");
-}
-
-function subscribeToNothing() {
-  return () => {};
-}
-
-/** Today in the browser's time zone; `null` while server rendering so hydration matches. */
-function useToday(): string | null {
-  return useSyncExternalStore(subscribeToNothing, todayISO, () => null);
-}
 
 function beanQuery(bean: string): string {
   return `?bean=${encodeURIComponent(bean)}`;

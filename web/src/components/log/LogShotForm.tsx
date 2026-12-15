@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Coffee, History, Minus, Pencil, Plus, Star, X } from "lucide-react";
@@ -43,6 +43,7 @@ import {
 import { findBean, type Bean } from "@/lib/shotLog";
 import { coerceNumber, type Shot } from "@/lib/shots";
 import { useTargetRatio } from "@/lib/useTargetRatio";
+import { useToday } from "@/lib/useToday";
 import { cn } from "@/lib/utils";
 import { AdjustmentChips } from "./AdjustmentChips";
 import { LastShotBanner } from "./LastShotBanner";
@@ -89,24 +90,6 @@ interface LogShotFormProps {
 export type SetField = <Key extends keyof ShotDraft>(key: Key, value: ShotDraft[Key]) => void;
 export type ErrorFor = (field: ShotField) => string | undefined;
 
-function todayISO(): string {
-  const now = new Date();
-  return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-");
-}
-
-function subscribeToNothing() {
-  return () => {};
-}
-
-/** Today in the browser's time zone; blank while server rendering so hydration matches. */
-function useToday(): string {
-  return useSyncExternalStore(subscribeToNothing, todayISO, () => "");
-}
-
 /** A new shot from a past shot's recipe, with its saved bean's current details. */
 function draftFromTemplate(shot: Shot, bean: Bean | null): ShotDraft {
   const fromShot = nextDraft(draftFromShot(shot));
@@ -149,7 +132,7 @@ export function LogShotForm({ beans, lastShot, templateShot, disabled }: LogShot
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [targetRatio] = useTargetRatio();
-  const today = useToday();
+  const today = useToday() ?? "";
 
   const templateBean = templateShot ? findBean(beans, templateShot.bean_name) : null;
   const initialBean = templateShot ? templateBean : beans.length > 0 ? beans[0] : null;

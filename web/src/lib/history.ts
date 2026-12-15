@@ -1,6 +1,7 @@
 import { ratioFlag } from "./coaching";
+import { DAY_MS, dayNumber } from "./format";
 import { entriesForBean, type LogEntry } from "./shotLog";
-import { normalizeDate, normalizeText } from "./shots";
+import { normalizeText } from "./shots";
 
 export const historyFilters = ["8+ score", "Improved", "On target", "With notes"] as const;
 export type HistoryFilter = (typeof historyFilters)[number];
@@ -59,19 +60,11 @@ export interface HistoryGroup {
   entries: LogEntry[];
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const MONTH_LABEL = new Intl.DateTimeFormat("en-US", {
   month: "short",
   year: "numeric",
   timeZone: "UTC",
 });
-
-function dayNumber(date: string | null): number | null {
-  const normalized = normalizeDate(date);
-  if (!normalized) return null;
-  const [year, month, day] = normalized.split("-").map(Number);
-  return Date.UTC(year, month - 1, day) / DAY_MS;
-}
 
 /** "Today", "Yesterday", "This week" (2 to 6 days ago) or the month, like "Dec 2026". */
 function dateBucket(date: string | null, today: number | null): string {

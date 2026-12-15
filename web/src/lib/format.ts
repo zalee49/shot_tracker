@@ -25,9 +25,19 @@ export function scoreTier(rating: number | null): string {
   return "bg-warning-soft text-warning";
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+/** Today's date in the browser's time zone, as YYYY-MM-DD. */
+export function todayISO(): string {
+  const now = new Date();
+  return [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
+}
 
-function dayNumber(value: string | null): number | null {
+export const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function dayNumber(value: string | null): number | null {
   const normalized = normalizeDate(value);
   if (!normalized) return null;
   const [year, month, day] = normalized.split("-").map(Number);

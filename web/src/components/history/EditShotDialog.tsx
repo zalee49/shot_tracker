@@ -32,7 +32,7 @@ import {
 import { ScorePicker } from "@/components/log/ScorePicker";
 import { updateShot } from "@/actions/shots";
 import { RECIPE_LIMITS } from "@/lib/constants";
-import { displayDate } from "@/lib/format";
+import { displayDate, todayISO } from "@/lib/format";
 import {
   checkShot,
   draftFromShot,
@@ -44,15 +44,6 @@ import type { Shot } from "@/lib/shots";
 interface EditShotDialogProps {
   shotId: number;
   shot: Shot;
-}
-
-function todayISO(): string {
-  const now = new Date();
-  return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-");
 }
 
 export function EditShotDialog({ shotId, shot }: EditShotDialogProps) {
