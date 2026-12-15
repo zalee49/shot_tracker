@@ -331,12 +331,13 @@ Low effort. Activates the dark theme already defined in CSS and eliminates navig
 - **Inputs.**
   - Stored theme preference (`localStorage`) & OS `prefers-color-scheme` — managed by `next-themes`. Before client hydration: `ThemeToggle` renders a neutral placeholder icon of identical size (`size-9`) so SSR and client markup never mismatch.
 - **What to build.**
-  - [ ] Create `web/src/components/ThemeProvider.tsx` (`"use client"`) wrapping `NextThemesProvider` with `attribute="class"`, `defaultTheme="system"`, `enableSystem`, `disableTransitionOnChange`.
-  - [ ] Update `web/src/app/layout.tsx` to add `suppressHydrationWarning` on `<html>` and wrap body contents in `<ThemeProvider>`.
-  - [ ] Create `web/src/components/nav/ThemeToggle.tsx` (`"use client"`) cycling `system` → `light` → `dark` (or compact popover/button with `Sun` / `Moon` / `Monitor` icon and descriptive `aria-label` + `title`) and mount it in `web/src/components/nav/AppHeader.tsx` next to `NavLinks` (visible on both mobile and desktop).
-  - [ ] Check dark-mode rendering on `/`, `/history`, and `/insights` (including `EditShotDialog`, `RatioCoach`, `ShotCard` score tiers, and Recharts tooltips/axes) and fix any low-contrast hardcoded colors in `globals.css` or components.
+  - [x] Create `web/src/components/ThemeProvider.tsx` (`"use client"`) wrapping `NextThemesProvider` with `attribute="class"`, `defaultTheme="system"`, `enableSystem`, `disableTransitionOnChange`.
+  - [x] Update `web/src/app/layout.tsx` to add `suppressHydrationWarning` on `<html>` and wrap body contents in `<ThemeProvider>`.
+  - [x] Create `web/src/components/nav/ThemeToggle.tsx` (`"use client"`) cycling `system` → `light` → `dark` (or compact popover/button with `Sun` / `Moon` / `Monitor` icon and descriptive `aria-label` + `title`) and mount it in `web/src/components/nav/AppHeader.tsx` next to `NavLinks` (visible on both mobile and desktop).
+  - [x] Check dark-mode rendering on `/`, `/history`, and `/insights` (including `EditShotDialog`, `RatioCoach`, `ShotCard` score tiers, and Recharts tooltips/axes) and fix any low-contrast hardcoded colors in `globals.css` or components.
 - **Tests.** Run `npm run lint`, `npx tsc --noEmit`, and `npm run build` from `web/`. Manual verification in local dev across Light, Dark, and System modes on `/`, `/history`, and `/insights` with zero React hydration warnings in the browser console.
 - **Acceptance:** `npm run build`, `npm run lint`, and `npx tsc --noEmit` pass; theme persists across reload and all three pages are legible in both Light and Dark mode.
+- **As built:** Claude Opus 5.5, 2026-12-14. `ThemeToggle` is one header button that cycles System → Light → Dark; its icon shows the current choice and its label names the next. Until hydration it renders an empty `size-9` placeholder. The header and bean panel stay dark brown in both themes by design. Dark `--chart-1` changed from blue (`#3987e5`) to coffee (`#d4915f`) to match the light charts; nothing else needed a contrast fix. Checks: lint, `tsc`, production build. In the local app at 500px, without saving, `/`, `/history` (shot cards, Edit shot dialog) and `/insights` (charts, tooltips) are legible in Dark and Light. The choice survives reload and navigation, and there are no hydration warnings or console errors. A toast was not seen in dark, since showing one needs a save.
 
 ### CR4.2 — Align loading skeletons with final page layouts
 

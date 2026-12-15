@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BeanMark } from "./BeanMark";
 import { NavLinks } from "./NavLinks";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function AppHeader() {
   return (
@@ -16,6 +17,7 @@ export function AppHeader() {
         </Link>
         <div className="ml-auto flex items-center gap-1">
           <NavLinks />
+          <ThemeToggle />
         </div>
       </div>
     </header>
