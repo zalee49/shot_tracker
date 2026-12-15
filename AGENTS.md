@@ -53,8 +53,8 @@ Supabase requests should stay in server components, server actions, or `src/lib/
   database rows with `normalizeShot`, keeps malformed rows visible through skipped-row banners,
   and returns friendly outage errors so writes can be disabled when reads fail.
 - **Server actions** — `web/src/actions/shots.ts` enforces the shot creation rules owned by
-  `web/src/lib/intake.ts`, owns delete validation, and revalidates `/`, `/history`, and `/insights`
-  after successful writes.
+  `web/src/lib/intake.ts`, owns delete and update validation, and revalidates `/`, `/history`, and
+  `/insights` after successful writes.
 - **Access model** — this is a personal URL-private app with no login. Anyone with the deployed URL
   can browse, log, and delete shots, so do not document or assume an auth/write gate unless one is
   explicitly added.
