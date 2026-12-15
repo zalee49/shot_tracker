@@ -250,7 +250,7 @@ Medium effort. Turns Insights from a single-bean viewer into a full dial-in dash
   - `entries` (`LogEntry[]`) in `allBeanSummaries` — stored log entries in any order. Blank `bean_name`: skipped; beans with only unscored shots: `averageScore` and `bestScore` are `null`, sorted after scored beans; shots missing dose/yield: excluded from `averageRatio`.
   - Individual `Shot` fields attached to `TrendPoint`/`ScatterPoint` — optional/nullable values pass through as `null` or `""` without throwing.
 - **What to build.**
-  - [ ] In `web/src/lib/insights.ts`, add `ShotContext` and extend `TrendPoint` and `ScatterPoint` + export `BeanSummary` and `allBeanSummaries`:
+  - [x] In `web/src/lib/insights.ts`, add `ShotContext` and extend `TrendPoint` and `ScatterPoint` + export `BeanSummary` and `allBeanSummaries`:
 
     ```ts
     export interface ShotContext {
@@ -287,9 +287,10 @@ Medium effort. Turns Insights from a single-bean viewer into a full dial-in dash
     ```
 
     `allBeanSummaries` groups by normalized bean name (matching `shotLog` case/whitespace normalization), picks `bestShot` (highest `rating`, newest tie-breaker), and sorts beans by `bestScore` desc, then `averageScore` desc, then `shotCount` desc (unscored beans last).
-  - [ ] Populate `context` on every `TrendPoint` and `ScatterPoint` emitted by `beanInsights`.
+  - [x] Populate `context` on every `TrendPoint` and `ScatterPoint` emitted by `beanInsights`.
 - **Tests.** Extend `web/src/lib/__tests__/insights.test.ts` covering: `allBeanSummaries` sorting (scored vs unscored, ties), best-shot selection, blank-bean exclusion, and `context` attachment on trend/scatter points. Run `npx vitest run src/lib/__tests__/insights.test.ts` from `web/`.
 - **Acceptance:** Focused tests, `npm run lint`, and `npx tsc --noEmit` pass from `web/`.
+- **As built:** Claude Opus 5.5, 2026-12-14. Interface as planned. `allBeanSummaries` groups with `buildShotLog` and `entriesForBean`, so `name` is the shot log's newest spelling and matches the bean selector and `?bean=`. "Newest" inside a bean means latest `date`, then highest `id`, undated last: `bestShot` takes the newest of the top scores, `roaster` is the newest non-blank roaster (else `""`), and `latestDate` is the newest date (else `null`). Beans that tie on every rank keep most-recently-used order. Averages are not rounded, and every `TrendPoint` and `ScatterPoint` carries `context`, including after the rolling average. `tsc` showed one error, in `web/src/app/insights/page.tsx` (`initialBean`), from CR3.2 work still in progress; nothing in CR3.1 caused it. Checks: insights.test.ts, lint, `tsc`.
 
 ### CR3.2 — Build cross-bean Insights overview, target-ratio chart line, and recipe-rich tooltips
 

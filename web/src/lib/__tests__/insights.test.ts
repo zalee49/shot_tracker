@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { beanInsights } from "../insights";
+import { allBeanSummaries, beanInsights } from "../insights";
+import { buildShotLog } from "../shotLog";
 import type { Shot } from "../shots";
 
 /** A complete shot: ratio 2, 30 seconds, score 6, grind 11. */
@@ -27,6 +28,8 @@ function shot(overrides: Partial<Shot>): Shot {
 
 const values = (points: { value: number }[]) => points.map((point) => point.value);
 
+const context = { dose: 18, yield: 36, brewTime: 30, grindSize: "11", tastingNotes: "" };
+
 describe("beanInsights", () => {
   it("returns no averages and no points for no shots", () => {
     expect(beanInsights([])).toEqual({
@@ -52,12 +55,12 @@ describe("beanInsights", () => {
       averageScore: 6,
       averageRatio: 2,
       trends: {
-        ratio: [{ dateMs, value: 2 }],
-        brewTime: [{ dateMs, value: 30 }],
-        score: [{ dateMs, value: 6 }],
-        grind: [{ dateMs, value: 11 }],
+        ratio: [{ dateMs, value: 2, context }],
+        brewTime: [{ dateMs, value: 30, context }],
+        score: [{ dateMs, value: 6, context }],
+        grind: [{ dateMs, value: 11, context }],
       },
-      ratioVsScore: [{ dateMs, ratio: 2, rating: 6 }],
+      ratioVsScore: [{ dateMs, ratio: 2, rating: 6, context }],
       hasTrends: true,
     });
   });
@@ -160,5 +163,142 @@ describe("rolling average", () => {
     expect(trends.ratio[0]).toHaveProperty("rolling");
     expect(trends.score).toHaveLength(2);
     expect(trends.score[0]).not.toHaveProperty("rolling");
+  });
+});
+
+describe("chart point context", () => {
+  it("carries each point's own recipe and notes, through the rolling average", () => {
+    const shots = [
+      shot({ id: 1, grind_size: "10", tasting_notes: "sour" }),
+      shot({ id: 2, grind_size: "11" }),
+      shot({ id: 3, grind_size: "12", tasting_notes: "sweet, juicy" }),
+    ];
+    const { trends, ratioVsScore } = beanInsights(shots);
+    expect(trends.ratio.map((point) => point.context?.grindSize)).toEqual(["10", "11", "12"]);
+    expect(trends.score[2]).toMatchObject({ rolling: 6, context: { tastingNotes: "sweet, juicy" } });
+    expect(ratioVsScore.map((point) => point.context?.tastingNotes)).toEqual(["sweet, juicy", "", "sour"]);
+  });
+
+  it("passes missing recipe values through as null or blank", () => {
+    const sparse = shot({ dose: null, yield: null, brew_time: null, grind_size: "", rating: 7 });
+    const { trends } = beanInsights([sparse]);
+    expect(trends.score).toEqual([
+      {
+        dateMs: new Date(2026, 6, 6).getTime(),
+        value: 7,
+        context: { dose: null, yield: null, brewTime: null, grindSize: "", tastingNotes: "" },
+      },
+    ]);
+  });
+});
+
+describe("allBeanSummaries", () => {
+  const summaries = (shots: Shot[]) => allBeanSummaries(buildShotLog(shots).entries);
+  const names = (shots: Shot[]) => summaries(shots).map((summary) => summary.name);
+
+  it("returns nothing for no entries", () => {
+    expect(allBeanSummaries([])).toEqual([]);
+  });
+
+  it("summarizes one bean's shots", () => {
+    const best = shot({ id: 2, date: "2026-07-05", rating: 8 });
+    expect(
+      summaries([
+        shot({ id: 1, date: "2026-07-04", roaster: "Tim Wendelboe", rating: 4 }),
+        best,
+        shot({ id: 3, date: "2026-07-06", yield: 63, rating: null }),
+      ]),
+    ).toEqual([
+      {
+        name: "Kenya AA",
+        roaster: "Tim Wendelboe",
+        shotCount: 3,
+        scoredCount: 2,
+        averageScore: 6,
+        bestScore: 8,
+        bestShot: best,
+        averageRatio: 2.5,
+        latestDate: "2026-07-06",
+      },
+    ]);
+  });
+
+  it("groups names that differ only in case or spacing, under the newest spelling", () => {
+    const result = summaries([
+      shot({ id: 1, bean_name: "kenya  aa" }),
+      shot({ id: 2, bean_name: "KENYA AA" }),
+      shot({ id: 3, bean_name: "Kenya AA" }),
+    ]);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ name: "Kenya AA", shotCount: 3 });
+  });
+
+  it("skips shots without a bean name", () => {
+    const result = summaries([shot({ id: 1, bean_name: "" }), shot({ id: 2 })]);
+    expect(result.map((summary) => summary.shotCount)).toEqual([1]);
+  });
+
+  it("picks the highest score as the best shot, the newest on a tie", () => {
+    const olderTen = shot({ id: 5, date: "2026-07-01", rating: 10 });
+    const newerTen = shot({ id: 1, date: "2026-07-03", rating: 10 });
+    const undatedTen = shot({ id: 9, date: null, rating: 10 });
+    expect(summaries([olderTen, newerTen, undatedTen, shot({ id: 2, rating: 9 })])[0].bestShot).toBe(
+      newerTen,
+    );
+    const sameDay = [shot({ id: 3, rating: 8 }), shot({ id: 4, rating: 8 })];
+    expect(summaries(sameDay)[0].bestShot).toBe(sameDay[1]);
+  });
+
+  it("gives an unscored bean no scores or best shot", () => {
+    const [summary] = summaries([shot({ rating: null })]);
+    expect(summary).toMatchObject({ scoredCount: 0, averageScore: null, bestScore: null, bestShot: null });
+  });
+
+  it("leaves shots without a dose or yield out of the average ratio", () => {
+    const [summary] = summaries([
+      shot({ id: 1, dose: null }),
+      shot({ id: 2, yield: null }),
+      shot({ id: 3, yield: 54 }),
+    ]);
+    expect(summary.averageRatio).toBe(3);
+    expect(summaries([shot({ dose: null })])[0].averageRatio).toBeNull();
+  });
+
+  it("takes the newest roaster and date that were filled in", () => {
+    const [summary] = summaries([
+      shot({ id: 1, date: "2026-07-02", roaster: "Old" }),
+      shot({ id: 2, date: "2026-07-03", roaster: "New" }),
+      shot({ id: 3, date: null, roaster: "" }),
+    ]);
+    expect(summary).toMatchObject({ roaster: "New", latestDate: "2026-07-03" });
+    expect(summaries([shot({ date: null })])[0]).toMatchObject({ roaster: "", latestDate: null });
+  });
+
+  it("ranks by best score, then average score, then shot count, with unscored beans last", () => {
+    expect(
+      names([
+        shot({ id: 1, bean_name: "Unscored", rating: null }),
+        shot({ id: 2, bean_name: "Unscored", rating: null }),
+        shot({ id: 3, bean_name: "Unscored", rating: null }),
+        shot({ id: 4, bean_name: "Best 9", rating: 9 }),
+        shot({ id: 5, bean_name: "Best 8 avg 8", rating: 8 }),
+        shot({ id: 6, bean_name: "Best 8 avg 6", rating: 8 }),
+        shot({ id: 7, bean_name: "Best 8 avg 6", rating: 4 }),
+        shot({ id: 8, bean_name: "Best 8 avg 8 twice", rating: 8 }),
+        shot({ id: 9, bean_name: "Best 8 avg 8 twice", rating: 8 }),
+        shot({ id: 10, bean_name: "Best 1", rating: 1 }),
+      ]),
+    ).toEqual(["Best 9", "Best 8 avg 8 twice", "Best 8 avg 8", "Best 8 avg 6", "Best 1", "Unscored"]);
+  });
+
+  it("keeps the most recently used bean first when beans tie on every rank", () => {
+    expect(
+      names([
+        shot({ id: 1, bean_name: "Older", rating: 7 }),
+        shot({ id: 2, bean_name: "Newer", rating: 7 }),
+        shot({ id: 3, bean_name: "Unscored old", rating: null }),
+        shot({ id: 4, bean_name: "Unscored new", rating: null }),
+      ]),
+    ).toEqual(["Newer", "Older", "Unscored new", "Unscored old"]);
   });
 });
