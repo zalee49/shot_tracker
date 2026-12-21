@@ -8,7 +8,11 @@ description: Author, structure, update, or audit roadmap and planning documents 
 
 # Roadmap Authoring Standard
 
-An execution-ready plan: an agent builds it without guessing scope, order, verification or when to stop. Roadmaps live in `Roadmap/<name>.md` unless `AGENTS.md` names another folder. The template at the end is the format; don't copy an older roadmap's shape.
+An execution-ready plan: an agent builds it without guessing scope, order, verification or when to stop. Roadmaps live in `Roadmap/<codename>-phase<N>.md` unless `AGENTS.md` names another folder. The codename comes first, never the phase number (`passport-phase4.md`, not `phase-4-passport.md`); a plan that isn't tied to a phase number, such as an overview, uses `Roadmap/<codename>.md`.
+
+**Every roadmap gets its own codename.** Pick one short, memorable word that hints at what the plan does. Don't use the project's name, and don't reuse a codename from another roadmap in the repo, archived ones included. An overview and each of its phase plans all have different codenames; the overview lists them. Choose the name yourself and tell the operator, who can change it.
+
+The template at the end is the format; don't copy an older roadmap's shape.
 
 Project specifics (stack, commands, test runner, deploy target) come from `AGENTS.md`; cite them, don't restate them. Roadmap rules `AGENTS.md` adds for its project extend this standard and win where they conflict.
 
@@ -33,6 +37,7 @@ Work in this order. Early steps are cheap to redo; a finished document is not.
 
 For the skeleton check, the final check, and "audit this roadmap".
 
+- The codename follows the naming rule at the top: its own word, not the project's name, not used by another roadmap in the repo.
 - The synopsis is plain language, two or three sentences, and matches the current scope.
 - Every task has `Parallel:`, `Depends on:`, `Builds:` and `Acceptance:`; anything a person must find or invoke has `Reachability:`.
 - No task depends on a higher-numbered sibling; `Parallel:` names same-phase siblings only.
@@ -113,7 +118,7 @@ In this order:
 - **What exists.** The starting code or behaviour, with file paths and symbol names.
 - **Inputs.** Required on a task that reads outside, user-entered or stored data to produce something a person relies on. One line per input: its source, and what the output does when it is missing, stale, malformed or conflicting. Default to fail closed: refuse it or label it clearly, never silently default it. One test per distinct failure result.
 - **What to build** or **What to do.** Small checkboxes, each independently verifiable.
-- **Tests.** The focused test or manual check. Extend the nearest suitable test rather than adding a sibling, and name the coverage it extends, the risk the new case covers, and the command that runs it. Prose and reversible cosmetic edits earn no test.
+- **Tests.** Name the case or manual check, the risk it covers and the focused command. Extend the nearest suitable test. Cover edge cases in unit tests where they exercise the real behavior. Use end-to-end tests for representative workflows and risks that require integration. Select cases by name or location in shared files. Run once by default. For repetitions, state the risk, count and exact scenarios, and check how many cases the selector matches before repeating. Specify shared regressions once at the narrowest common scope. Prose and reversible cosmetic edits earn no test.
 - **Acceptance.** The artifact, command output, screenshot or observation that proves the task done.
 - **As built.** Written at landing, within budget. It must record any interface change a later task consumes, and the builder's model, so the operator can pick a reviewer from another family.
 
@@ -124,6 +129,8 @@ In this order:
 ## Building a task
 
 - **Check the task against the code first.** Read every file and symbol **What exists** cites. If one the task builds on is missing, renamed or behaves differently than described, stop and report the mismatch before writing code. Don't quietly adapt the plan; the operator decides whether to update it.
+- **Verify in stages.** During development select the affected cases by name or location, falling back to the smallest runnable file. After a failure, rerun that case first, then directly affected regressions. Batch related edits. Rebuild only when build inputs changed or the artifact is missing or uncertain. Keep automated UI checks in the background.
+- **Before committing,** cover each required task check once on the final inputs, including boundary probes and acceptance observations. Credit passing checks that still apply. For tasks built together, the lead runs applicable project-wide lint, type checks and shared regressions once on the integrated result before phase completion or handoff. For standalone work, run them before committing. Honor explicit earlier gates. Preserve distinct platforms and configurations. Run the full suite only on request or when an explicit gate requires it.
 - **Two failed checks, then stop.** If the focused test or acceptance check still fails after two fix attempts, stop: leave the box unticked, don't commit, and report what failed, what you tried and the likely cause. Never widen scope or weaken the test to get a pass.
 - **Checkboxes are the source of truth.** Tick `- [x]` in the same diff as the verified work, never before its evidence exists. A code edit without its test or observation is not evidence.
 - **Commit after each task,** once verified and ticked. Check `git status --short` first and leave out what doesn't belong. Commit on the current branch; on the default branch only with the operator's go-ahead. One task per commit keeps the boxes and the history in step.
@@ -151,7 +158,7 @@ Other documents cite these by number. Do not renumber them.
 4. **Data honesty.** Label numbers as measured, estimated or hypothesized. Name the source and how future work will verify it.
 5. **Edge cases and the boundary checklist.** Failure behaviour and stop conditions for missing, stale, malformed, partial or conflicting inputs are written in **Inputs**. A `[boundary]` task's builder also self-probes before committing: paths and environments resolved at the boundary; schema changes are migrations, not hand edits; writes idempotent where a retry or double-tap can repeat them; identity keys exclude wall-clock metadata; write-once targets pre-flighted before the first write; point-in-time reads filter by that point; dedup identity is order-insensitive; failure messages say exactly what was and wasn't saved.
 6. **Non-goals.** Keep them visible so parallel work does not expand a task's authority.
-7. **Test discipline.** Run only the test file or function touched, with the focused command `AGENTS.md` names. Don't run the full suite to land one task.
+7. **Test discipline.** Follow the staged verification rules above and the focused commands in `AGENTS.md`. Keep routine testing instructions out of individual tasks.
 8. **Executor clarity.** Fully specify interfaces, signatures, error branches and acceptance checks.
 9. **Longest lead first.** Tasks bounded by calendar time or outside evidence (multi-session watches, real usage, a third party) go as early as their dependencies allow, with code work beside them rather than ahead. State the expected duration so the critical path is visible.
 10. **Evidence must be producible.** Before planning to collect data the system must emit (records, events, samples), trace the code that emits it, confirm it can fire today, and record the trace in **What exists**. An observation task whose input can't be generated is blocked, not slow, and the roadmap says so.
@@ -182,7 +189,7 @@ Other documents cite these by number. Do not renumber them.
 
 - **Each task is one agent's assignment**, start to commit. List the headings with `rg -n "^### " Roadmap/<file>.md` and read your task to the next heading, this section, the decisions your task cites, the Non-goals appendix, and the **As built** of your `Depends on:` tasks. Nothing else.
 - **Before building,** check **What exists** against the code. If it no longer matches, or your check still fails after two fix attempts, stop and report.
-- **Landing a task:** run only the test you touched (focused command in `AGENTS.md`), tick its box in the same diff, write **As built**, and commit before the next task. Rules: `.agents/skills/roadmap/SKILL.md`.
+- **Landing a task:** iterate on affected cases, verify task checks once at landing, tick its box in the same diff, write **As built**, and commit before the next task. Rules: `.agents/skills/roadmap/SKILL.md`.
 - **No self-review.** After the commit, stop. The operator chooses who reviews, and when.
 - **Phases are ordered by** <payoff, risk, prerequisite chain>.
 - **Where numbers come from:** <data files, timings, measurements>.
@@ -231,7 +238,7 @@ Other documents cite these by number. Do not renumber them.
 - [ ] <Small independently verifiable change.>
 - [ ] <Failure handling for each Inputs line.>
 
-**Tests.** <Focused test command; coverage extended, risk covered.>
+**Tests.** <Case, risk and focused command. Name extra landing checks only where needed.>
 
 **Acceptance:** <One concrete, observable completion condition.>
 

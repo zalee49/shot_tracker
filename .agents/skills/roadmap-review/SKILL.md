@@ -41,11 +41,13 @@ Once task bodies exist:
 
 5. **Cold-executor gaps.** What could an agent reading one task guess wrong and clash with a sibling over? Check that seam interfaces are written verbatim on both sides, **Inputs** fail closed, tasks meeting the roadmap skill's `[boundary]` definition carry the tag, user-facing work has a concrete `Reachability:` home, and **What exists** matches the code.
 
+6. **Verification cost.** Check for overlapping runs, broad selectors and unjustified repeats. Check the total number of scenarios times repetitions. Narrow commands, consolidate shared checks and use unit tests for cases they can fully exercise. Preserve acceptance criteria, independent review and distinct boundary checks. Flag conflicts with agreed gates for the operator.
+
 ## Rules
 
 - **Fix what is unambiguous** in the roadmap before replying, and report it. Never change an agreed decision or make an unmade product call; flag those under **Needs operator call** for `inquisition`.
 - **Don't invent scope.** No new features or abstractions unless the exit gate, a cited decision or a commitment assigned to this phase requires them. A clean plan gets `Ready to build` with `None.` under Blocking.
-- **No nitpicks.** Flag only what could make an agent build the wrong thing, clash with a sibling, or miss the exit gate.
+- **No nitpicks.** Flag only what could make an agent build the wrong thing, clash with a sibling, miss the exit gate or waste substantial verification time.
 - **Concrete fixes.** Each finding names the task or section, the build failure it would cause, and the exact fix ("Merge P1.2 into P1.1"; "Write the adapter error shape verbatim in P1.1 and P1.3").
 
 ## Reply

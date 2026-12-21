@@ -43,6 +43,8 @@ A phase review still runs Wiring and Bugs on a landing-reviewed task, since a la
 3. **Builders,** from each task's **As built** or the commit's `Co-Authored-By` trailer; `unknown` where neither says.
 4. **Seams.** Every task pair where one depends on the other, both touch one module, or one writes something (record field, column, API response, prop, function) the other reads. Include producers from earlier phases, and read their code, not their description.
 
+**Verification.** Independently verify changed behavior, integration points, safety boundaries and acceptance criteria. Run each required review check once, selecting the relevant cases. Skip unrelated regressions already covered during implementation unless explicitly required. Combine overlapping task coverage across passes and reviewers working on this pass. Keep separate platform, configuration, acceptance and boundary checks. A required second pass verifies independently. Reuse a build only if it matches the reviewed inputs. Keep automated UI checks in the background. Run a full suite only on request or when an explicit gate requires it. Report blocked checks as unverified.
+
 Over roughly 2,000 changed lines, you may split the passes across up to three read-only subagents that return findings with `file:line` and a reproduction. Verify each finding yourself, and run `git status --short` afterwards: a read-only probe can still change files.
 
 ## 3. Passes
@@ -99,7 +101,7 @@ Severity follows where the wrong value can travel, not how alarming the bug look
 
 Number findings from the phase's highest existing F-number plus one, landing reviews included. Never renumber; cite as `<task ID> Fn`.
 
-**Fix it yourself** when the fix stays inside the owning task's scope. Extend the nearest test so it fails on the bug, fix the code, then run only that test file and the lint and type checks `AGENTS.md` names. Add one line to the task's **As built**: `Review fix Fn (YYYY-MM-DD): <what was wrong, what it does now>`. Commit once per task as `<task ID> fix (Fn, Fm): <plain summary>`, after `git status --short`, on the current branch; on the default branch, only with the operator's go-ahead. Cheap Minor findings get fixed too; the rest are listed as open.
+**Fix it yourself** when the fix stays inside the owning task's scope. Reproduce with the smallest relevant case, extending the nearest test. After a fix, rerun that case first, then directly affected regressions. Use the smallest runnable file if case selection is unavailable. Before each task commit, rerun checks invalidated by the fixes and cover required lint and type checks once on the final inputs. Add one line to the task's **As built**: `Review fix Fn (YYYY-MM-DD): <what was wrong, what it does now>`. Commit once per task as `<task ID> fix (Fn, Fm): <plain summary>`, after `git status --short`, on the current branch; on the default branch, only with the operator's go-ahead. Cheap Minor findings get fixed too; the rest are listed as open.
 
 **Report it as *needs you*, don't fix it,** when the fix would:
 
