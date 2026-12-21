@@ -1,6 +1,6 @@
 ---
 name: roadmap
-description: Author, structure, update, or audit roadmap and planning documents following the repository's execution-ready standard. Use whenever creating new roadmaps, breaking down complex initiatives into phased plans, sizing tasks so one agent can take each, or auditing roadmap task formats -- and on "write a roadmap", "plan this out", "break this into phases", "audit this roadmap".
+description: Author, structure, update, or audit roadmap and planning documents following the repository's execution-ready standard. Use whenever creating new roadmaps, breaking down complex initiatives into phased plans, sizing tasks so one agent can take each, or auditing roadmap task formats -- and on "write a roadmap", "plan this out", "break this into phases", "break this into milestones", "audit this roadmap".
 ---
 
 <!-- GENERATED FILE: do not edit here. Edit /Users/zlee/.claude/shared/skills/roadmap/SKILL.md
@@ -8,9 +8,13 @@ description: Author, structure, update, or audit roadmap and planning documents 
 
 # Roadmap Authoring Standard
 
-An execution-ready plan: an agent builds it without guessing scope, order, verification or when to stop. Roadmaps live in `Roadmap/<codename>-phase<N>.md` unless `AGENTS.md` names another folder. The codename comes first, never the phase number (`passport-phase4.md`, not `phase-4-passport.md`); a plan that isn't tied to a phase number, such as an overview, uses `Roadmap/<codename>.md`.
+An execution-ready plan: an agent builds it without guessing scope, order, verification or when to stop. Roadmaps live in `Roadmap/` unless `AGENTS.md` names another folder.
 
-**Every roadmap gets its own codename.** Pick one short, memorable word that hints at what the plan does. Don't use the project's name, and don't reuse a codename from another roadmap in the repo, archived ones included. An overview and each of its phase plans all have different codenames; the overview lists them. Choose the name yourself and tell the operator, who can change it.
+**Milestones and phases are different levels.** An overview splits a project into **milestones**, and each milestone gets its own roadmap. A roadmap splits its work into **phases**, which hold the tasks. Never call an overview's chunks phases, or put "phase" in a filename. Older roadmaps named `<codename>-phase<N>.md` keep their names.
+
+**Filenames.** A milestone's roadmap is `<codename>-milestone<N>.md`, codename first (`passport-milestone4.md`, not `milestone-4-passport.md`). An overview, or a plan that isn't part of one, is `<codename>.md`.
+
+**Every roadmap gets its own codename.** Pick one short, memorable word that hints at what the plan does. Don't use the project's name, and don't reuse a codename from another roadmap in the repo, archived ones included. An overview and each of its milestone roadmaps all have different codenames; the overview lists them. Choose the name yourself and tell the operator, who can change it.
 
 The template at the end is the format; don't copy an older roadmap's shape.
 
@@ -37,7 +41,7 @@ Work in this order. Early steps are cheap to redo; a finished document is not.
 
 For the skeleton check, the final check, and "audit this roadmap".
 
-- The codename follows the naming rule at the top: its own word, not the project's name, not used by another roadmap in the repo.
+- The codename follows the naming rule at the top: its own word, not the project's name, not used by another roadmap in the repo. No new filename contains "phase".
 - The synopsis is plain language, two or three sentences, and matches the current scope.
 - Every task has `Parallel:`, `Depends on:`, `Builds:` and `Acceptance:`; anything a person must find or invoke has `Reachability:`.
 - No task depends on a higher-numbered sibling; `Parallel:` names same-phase siblings only.
