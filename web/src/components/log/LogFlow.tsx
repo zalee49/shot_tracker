@@ -8,6 +8,7 @@ import { startPull } from "@/lib/logSession";
 import { ResultStep, type Result } from "./ResultStep";
 import { ScoreReminder } from "./ScoreReminder";
 import { createShot } from "@/actions/shots";
+import { bestShot } from "@/lib/best";
 import { roastAgeLabel, scoreText } from "@/lib/format";
 import { grindStep, stepGrind } from "@/lib/grind";
 import { checkShot, stepRecipeValue, type ShotField } from "@/lib/intake";
@@ -81,7 +82,7 @@ function SetupStep({
           scored {best.scoredCount === 1 ? "shot" : "shots"}
           <button
             className="block font-semibold underline underline-offset-4"
-            onClick={() => change(setupFor(bean, best.shot))}
+            onClick={() => change(setupFor(bean, best.shot, best.shot))}
           >
             Use that recipe
           </button>
@@ -280,10 +281,16 @@ export function LogFlow({ shots, disabled }: { shots: Shot[]; disabled: boolean 
     if (from === null) return;
     const template = /^\d+$/.test(from) ? shots.find((s) => s.id === Number(from)) : null;
     if (template && session?.step !== "pull")
-      save(setupFor(findBean(beans, template.bean_name), template));
+      save(
+        setupFor(
+          findBean(beans, template.bean_name),
+          template,
+          bestShot(entriesForBean(entries, template.bean_name).map((e) => e.shot))?.shot,
+        ),
+      );
     url.searchParams.delete("from");
     window.history.replaceState(null, "", url);
-  }, [today, params, shots, beans, session, save]);
+  }, [today, params, shots, beans, entries, session, save]);
 
   useEffect(() => {
     if (session?.step !== "taste") return;
@@ -377,7 +384,7 @@ export function LogFlow({ shots, disabled }: { shots: Shot[]; disabled: boolean 
       today={today}
       recent={entries.map((e) => e.shot.grind_size)}
       proceed={(timer) => {
-        if (validate(true)) change(timer ? startPull(current, Date.now()) : { step: "taste" });
+        if (validate(true)) change(timer ? startPull(current, Date.now()) : { step: "taste", overran: false });
       }}
     >
       <BeanPicker

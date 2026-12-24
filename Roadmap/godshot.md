@@ -350,6 +350,11 @@ export function aimFor(shots: Shot[], dose: number): Aim;
 
 **As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Session tests and both viewport/theme pairs passed. Verified two errors, tab and reload recovery, Back, a new backdated bean, one-shot recipe link and disabled outage save. Closed setup fit 390×844.
 
+Review fix F1 (2026-12-24): clearing the aim put the suggestion straight back, so typing 50 gave 4050; a cleared field now stays empty until you leave it.
+Review fix F2 (2026-12-24): after "Use that recipe" the aim ignored a dose change; a best-shot recipe now counts as an untouched aim and follows the dose.
+Review fix F3 (2026-12-24): the two-minute timer warning stayed on Taste after choosing "Log without the timer"; that choice clears it.
+Review fix F4 (2026-12-24): removed `withBean` and `nextDraft`, unused since the old form went.
+
 ### GS2.3 — Fill the screen like a cup during the pull
 
 - **Parallel:** nothing. **Depends on:** GS2.2; GS-D4.
@@ -403,7 +408,9 @@ export function aimFor(shots: Shot[], dose: number): Aim;
 
 ### Phase 2 review
 
-- [ ] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 2 where one is available.
+- [x] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 2 where one is available.
+
+  2026-12-24, Claude Opus 5.6: **B** as delivered. F1–F4, all fixed. Nothing open.
 
 ---
 

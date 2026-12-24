@@ -70,6 +70,10 @@ it("uses the requested recipe without copying results, and scales only untouched
     grams: "50",
     showBest: false,
   });
+  const fromBest = setupFor(bean, best, best);
+  expect(sessionAim(fromBest, [latest, best]).grams).toBe("45");
+  fromBest.draft.dose = "20";
+  expect(sessionAim(fromBest, [latest, best]).grams).toBe("50");
   expect(setupFor(null).draft).toMatchObject({
     dose: "18",
     temperature: "93",

@@ -3,10 +3,8 @@ import { RECIPE_LIMITS } from "../constants";
 import {
   checkShot,
   draftFromShot,
-  nextDraft,
   startDraft,
   stepRecipeValue,
-  withBean,
   type ShotDraft,
 } from "../intake";
 import type { Shot } from "../shots";
@@ -123,56 +121,6 @@ describe("startDraft", () => {
       roast_level: "",
       process_method: "",
       roast_date: "",
-    });
-  });
-});
-
-describe("withBean and nextDraft", () => {
-  it("loads a saved bean's details and last recipe, keeping this shot's score and notes", () => {
-    expect(withBean(validDraft, storedShot)).toEqual({
-      ...validDraft,
-      bean_name: "Kenya AA",
-      roaster: "Test Roaster",
-      origin: "Kenya",
-      roast_level: "Medium",
-      process_method: "Natural",
-      roast_date: "2026-07-01",
-      dose: "18.2",
-      yield: "40",
-      brew_time: "31",
-      temperature: "92.5",
-      grind_size: "11",
-    });
-  });
-
-  it("uses the default for a saved bean's missing or out-of-range recipe number", () => {
-    const bean = { ...storedShot, dose: null, yield: 0, brew_time: 121, temperature: null };
-    expect(withBean(validDraft, bean)).toMatchObject({
-      dose: "18",
-      yield: "36",
-      brew_time: "28",
-      temperature: "93",
-    });
-  });
-
-  it("clears the bean but keeps the current recipe for a new bean", () => {
-    expect(withBean(validDraft, null)).toEqual({
-      ...validDraft,
-      bean_name: "",
-      roaster: "",
-      origin: "",
-      roast_level: "Light",
-      process_method: "Washed",
-      roast_date: "",
-    });
-  });
-
-  it("clears only the adjustments, score and notes for the next shot", () => {
-    expect(nextDraft({ ...validDraft, rating: 9 })).toEqual({
-      ...validDraft,
-      adjustments: [],
-      rating: null,
-      tasting_notes: "",
     });
   });
 });

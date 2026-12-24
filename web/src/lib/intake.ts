@@ -111,20 +111,6 @@ export function startDraft(lastShot: Shot | null, bean: Shot | null): ShotDraft 
   };
 }
 
-/** Switch to a saved bean and its last recipe, or to a new bean keeping the current recipe. */
-export function withBean(draft: ShotDraft, bean: Shot | null): ShotDraft {
-  if (!bean) return { ...draft, ...beanFields(null) };
-  return {
-    ...draft,
-    ...beanFields(bean),
-    dose: prefillNumber("dose", bean),
-    yield: prefillNumber("yield", bean),
-    brew_time: prefillNumber("brew_time", bean),
-    temperature: prefillNumber("temperature", bean),
-    grind_size: bean.grind_size,
-  };
-}
-
 function knownAdjustments(grindDirection: string): string[] {
   const known = grindDirection
     .split(",")
@@ -167,11 +153,6 @@ export function stepRecipeValue(
     ? blankStart
     : value + deltaSteps * (field === "yield" ? 1 : step);
   return String(Number(Math.min(max, Math.max(min, next)).toFixed(6)));
-}
-
-/** Keep the bean and recipe for the next shot; clear what belongs to one shot. */
-export function nextDraft(draft: ShotDraft): ShotDraft {
-  return { ...draft, adjustments: [], rating: null, tasting_notes: "" };
 }
 
 function rangeMessage(label: string, field: RecipeField, unit: string): string {

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FieldError, invalidProps } from "../shot/fields";
 
 function StepButton({
@@ -70,6 +70,8 @@ export function StepperRow({
   error?: string;
   placeholder?: string;
 }) {
+  // A cleared field stays empty while typing, even when the caller falls back to a suggestion.
+  const [cleared, setCleared] = useState(false);
   return (
     <div className="border-b py-2">
       <div className="flex items-center justify-between gap-1">
@@ -93,10 +95,14 @@ export function StepperRow({
                 (step ? "w-[70px] " : "w-36 ") +
                 "text-center text-[30px] leading-none font-bold outline-none [font-stretch:84%]"
               }
-              value={value}
+              value={cleared ? "" : value}
               onFocus={(e) => e.target.select()}
               placeholder={placeholder}
-              onChange={(e) => change(e.target.value)}
+              onBlur={() => setCleared(false)}
+              onChange={(e) => {
+                setCleared(e.target.value === "");
+                change(e.target.value);
+              }}
               {...invalidProps(id, error)}
             />
             {unit}

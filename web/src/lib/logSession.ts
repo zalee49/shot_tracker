@@ -95,7 +95,12 @@ export function cancelPull(session: LogSession): LogSession {
   };
 }
 
-export function setupFor(bean: Bean | null, template?: Shot): LogSession {
+/** The bean's best shot leaves the aim untouched, so it still follows the dose. */
+export function setupFor(
+  bean: Bean | null,
+  template?: Shot | null,
+  best?: Shot | null,
+): LogSession {
   const last = bean?.latestShot ?? null;
   const draft = startDraft(last, last);
   if (!last) {
@@ -117,7 +122,7 @@ export function setupFor(bean: Bean | null, template?: Shot): LogSession {
     step: "setup",
     beanName: bean?.name ?? null,
     draft,
-    aim: template?.yield?.toString() ?? "",
+    aim: template === best ? "" : (template?.yield?.toString() ?? ""),
     shotDate: null,
     timerStartedAt: null,
     overran: false,
