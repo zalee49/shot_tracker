@@ -233,7 +233,7 @@ Large effort, highest daily payoff. The page used every morning becomes Set up, 
 
 **What to build.**
 
-- [ ] `web/src/lib/logSession.ts`, pure functions:
+- [x] `web/src/lib/logSession.ts`, pure functions:
 
 ```ts
 export type LogStep = "setup" | "pull" | "taste";
@@ -254,15 +254,15 @@ export function stopPull(session: LogSession, now: number): LogSession; // fills
 export function cancelPull(session: LogSession): LogSession; // back to "setup", no time
 ```
 
-- [ ] `web/src/lib/useLogSession.ts`: `useLogSession(): { session: LogSession | null; save(next: LogSession): void; clear(): void }`, stored under `log_session`. A session exists only after the operator changes something, so an existing session means a shot is in progress.
-- [ ] `stepRecipeValue(current: string, field: RecipeField, deltaSteps: 1 | -1, blankStart?: number): string` uses tap sizes of 0.1 g dose, 1 g yield, 1 s and 0.5 °C, keeps typed decimals (37.8 + 1 is 38.8), and `blankStart` sets what the first tap on a blank value fills.
-- [ ] In `grind.ts`, add `grindStep(recent: string[]): number`, one unit of the most decimal places (0–2) among up to 20 recent numeric grinds, or 1 with none; and `stepGrind(current: string, step: number, delta: 1 | -1): string | null`, never below 0, keeping a leading "." style, `null` when not numeric.
+- [x] `web/src/lib/useLogSession.ts`: `useLogSession(): { session: LogSession | null; save(next: LogSession): void; clear(): void }`, stored under `log_session`. A session exists only after the operator changes something, so an existing session means a shot is in progress.
+- [x] `stepRecipeValue(current: string, field: RecipeField, deltaSteps: 1 | -1, blankStart?: number): string` uses tap sizes of 0.1 g dose, 1 g yield, 1 s and 0.5 °C, keeps typed decimals (37.8 + 1 is 38.8), and `blankStart` sets what the first tap on a blank value fills.
+- [x] In `grind.ts`, add `grindStep(recent: string[]): number`, one unit of the most decimal places (0–2) among up to 20 recent numeric grinds, or 1 with none; and `stepGrind(current: string, step: number, delta: 1 | -1): string | null`, never below 0, keeping a leading "." style, `null` when not numeric.
 
 **Tests.** `logSession.test.ts` for each **Inputs** line, and a pull that continues across a reload. In `intake.test.ts` and `logic.test.ts`: yield keeping decimals, `blankStart`, `.7` stepping to `.71` when `.73` is recent, `.79` to `.8`, `11` to `12`, and "2.5 turns".
 
 **Acceptance:** Those test files pass. The only visible change is the new tap sizes on the current steppers.
 
-**As built:**
+**As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Session, intake and logic tests passed, including reload, expiration, clock jumps and grind precision.
 
 ### GS2.2 [boundary] — Replace the log form with Set up and Taste
 

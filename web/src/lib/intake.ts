@@ -159,11 +159,14 @@ export function stepRecipeValue(
   current: string,
   field: RecipeField,
   deltaSteps: 1 | -1,
+  blankStart?: number,
 ): string {
   const { min, max, step } = RECIPE_LIMITS[field];
   const value = coerceNumber(current.trim()) ?? DEFAULT_RECIPE[field];
-  const stepped = Math.min(max, Math.max(min, value + deltaSteps * step));
-  return snapRecipeNumber(field, stepped);
+  const next = !current.trim() && blankStart !== undefined
+    ? blankStart
+    : value + deltaSteps * (field === "yield" ? 1 : step);
+  return String(Number(Math.min(max, Math.max(min, next)).toFixed(6)));
 }
 
 /** Keep the bean and recipe for the next shot; clear what belongs to one shot. */

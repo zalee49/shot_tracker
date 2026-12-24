@@ -154,3 +154,13 @@ describe("roast age", () => {
     expect(roastAgeLabel("2026-07-08", "2026-07-07")).toBeNull();
   });
 });
+
+import { grindStep,stepGrind } from "../grind";
+it("steps purely numeric grinds in their own style",()=>{
+ expect(stepGrind(".7",grindStep([".73"]),1)).toBe(".71");
+ expect(stepGrind(".79",.01,1)).toBe(".8");
+ expect(stepGrind("11",grindStep([]),1)).toBe("12");
+ expect(stepGrind("2.5 turns",1,1)).toBeNull();
+ expect(stepGrind("0",1,-1)).toBe("0");
+ expect(grindStep([...Array(20).fill("1"),".01"])).toBe(1);
+});

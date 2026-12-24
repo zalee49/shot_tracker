@@ -239,7 +239,7 @@ describe("stepRecipeValue", () => {
   it("moves one step without float noise", () => {
     expect(stepRecipeValue("18", "dose", 1)).toBe("18.1");
     expect(stepRecipeValue("18.3", "dose", -1)).toBe("18.2");
-    expect(stepRecipeValue("36.2", "yield", 1)).toBe("36.3");
+    expect(stepRecipeValue("36.2", "yield", 1)).toBe("37.2");
     expect(stepRecipeValue("28", "brew_time", -1)).toBe("27");
     expect(stepRecipeValue("92.5", "temperature", 1)).toBe("93");
   });
@@ -389,4 +389,8 @@ it("preserves missing measurements and reports all issues", () => {
   const result = checkShot(draft, DATE);
   expect(!result.ok && result.issues.map(issue => issue.field)).toEqual(["dose","yield","brew_time","temperature"]);
   expect(checkShot({...validDraft,rating:null}, DATE)).toMatchObject({ok:true,row:{rating:null}});
+});
+it("steps from a typed yield or a blank target",()=>{
+ expect(stepRecipeValue("37.8","yield",1)).toBe("38.8");
+ expect(stepRecipeValue("","yield",-1,48)).toBe("48");
 });
