@@ -43,13 +43,14 @@ export function deleteWithUndo(shotId: number, label: string) {
       toast.dismiss(id);
       try {
         const result = await deleteShot(shotId);
-        if (!result.ok) toast.error(result.error);
+        // Stay hidden: the list can still hold the old data for a moment, and IDs are never reused.
+        if (result.ok) return;
+        toast.error(result.error);
       } catch {
         toast.error("Deletion unconfirmed. Reload History to check.");
-      } finally {
-        sending.delete(shotId);
-        publish();
       }
+      sending.delete(shotId);
+      publish();
     }, 6000),
   );
   publish();

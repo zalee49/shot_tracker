@@ -18,6 +18,8 @@ it("undo and duplicate presses leave just one independent request", async () => 
   expect(deleteShot).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1);
   expect(deleteShot).toHaveBeenCalledExactlyOnceWith(2);
+  deleteWithUndo(2, "B"); // Still hidden after success, so the stale row cannot come back.
+  expect(toast).toHaveBeenCalledTimes(2);
 });
 it("restores failed deletes and allows a retry", async () => {
   vi.useFakeTimers();

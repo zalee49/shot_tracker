@@ -15,14 +15,13 @@ export function ShotDetail({ shot, previousShot, color }: LogEntry & { color: st
   const pending = usePendingDeletes();
   const id = shot.id!;
   const name = shot.bean_name || "Unknown bean";
+  /** Return to the list as it was left, or open History after a direct link. */
+  function leave() {
+    if (fromList(id)) router.back();
+    else router.push("/history");
+  }
   const back = (
-    <button
-      className="font-semibold"
-      onClick={() => {
-        if (fromList(id)) router.back();
-        else router.push("/history");
-      }}
-    >
+    <button className="font-semibold" onClick={leave}>
       ← History
     </button>
   );
@@ -85,7 +84,7 @@ export function ShotDetail({ shot, previousShot, color }: LogEntry & { color: st
           variant="destructive"
           onClick={() => {
             deleteWithUndo(id, name);
-            router.replace("/history");
+            leave();
           }}
         >
           Delete

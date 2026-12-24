@@ -444,6 +444,9 @@ Medium effort. Four times as many shots on screen, and safe, obvious editing.
 
 **As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Pending-delete and action tests passed. Reused the root Toaster with expanded Undo actions. Checked both sizes/themes, three discard paths, edit, Undo, then deletion while on Log. PATCH omits legacy adjustments.
 
+Review fix F1 (2026-12-24): deleting a shot opened an unfiltered History; it now returns to the list as it was left.
+Review fix F2 (2026-12-24): a deleted shot flashed back into the list for a moment when its delete finished; it stays hidden after success.
+
 ### GS3.2 — Turn History into a compact list that keeps its filters
 
 - **Parallel:** nothing. **Depends on:** GS3.1.
@@ -473,7 +476,9 @@ Medium effort. Four times as many shots on screen, and safe, obvious editing.
 
 ### Phase 3 review
 
-- [ ] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 3 where one is available.
+- [x] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 3 where one is available.
+
+  2026-12-24, Claude Opus 5.6: **B+** as delivered. F1–F2, both fixed. Nothing open.
 
 ---
 
