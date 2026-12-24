@@ -13,7 +13,7 @@ export interface ActionResult {
 function revalidateShotPages() {
   revalidatePath("/");
   revalidatePath("/history");
-  revalidatePath("/insights");
+  revalidatePath("/beans");
 }
 
 export async function createShot(draft: ShotDraft, date: string): Promise<ActionResult> {

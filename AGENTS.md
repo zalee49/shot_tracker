@@ -8,7 +8,7 @@ An espresso shot tracker ("Zach's Espresso Shot Tracker") backed by one Supabase
 named `shots`, accessed over Supabase's PostgREST HTTP API.
 
 - **`web/`** — the production Next.js app (App Router + TypeScript + Tailwind + shadcn/ui +
-  Recharts). This is the primary app going forward; see `web/README.md` for setup, env vars,
+  interactive bean charts). This is the primary app going forward; see `web/README.md` for setup, env vars,
   the URL-private/no-login access model, and Vercel deploy notes.
 - **`coffee_app.py`** — the original single-file Streamlit app, kept as legacy reference only.
 
@@ -47,15 +47,17 @@ Supabase requests should stay in server components, server actions, or `src/lib/
 
 ## Architecture
 
-- **Web app** — `web/src/app` contains App Router pages for logging, history, and insights.
+- **Web app** — `web/src/app` contains App Router pages for Log (/), History (/history and /history/[id]) and Beans (/beans).
   `web/src/components` contains the UI, and `web/src/lib` contains Supabase access, shot
-  normalization, coaching, deltas, and insights helpers.
+  normalization, coaching, deltas, and insights helpers. LogFlow uses logSession.ts for Set up,
+  Pull and Taste. Keep best.ts and insights.ts comparisons specific to a single bean.
+  Use dev:mock for practice writes. The old /insights route redirects to /beans.
 - **Data layer** — `web/src/lib/supabase.ts` is the server-only PostgREST boundary. It normalizes
   database rows with `normalizeShot`, keeps malformed rows visible through skipped-row banners,
   and returns friendly outage errors so writes can be disabled when reads fail.
 - **Server actions** — `web/src/actions/shots.ts` enforces the shot creation rules owned by
   `web/src/lib/intake.ts`, owns delete and update validation, and revalidates `/`, `/history`, and
-  `/insights` after successful writes.
+  `/beans` after successful writes.
 - **Access model** — this is a personal URL-private app with no login. Anyone with the deployed URL
   can browse, log, edit, and delete shots, so do not document or assume an auth/write gate unless one
   is explicitly added.

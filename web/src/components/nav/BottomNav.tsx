@@ -8,7 +8,7 @@ import { NAV_ITEMS } from "./NavLinks";
 import { cn } from "@/lib/utils";
 
 export function BottomNav() {
-  const { historyPath } = useContext(TabState);
+  const { historyPath, logPath } = useContext(TabState);
   const pathname = usePathname();
   return (
     <nav
@@ -22,7 +22,13 @@ export function BottomNav() {
           return (
             <Link
               key={href}
-              href={href === "/history" ? historyPath : href}
+              href={
+                href === "/history"
+                  ? historyPath
+                  : href === "/" && pathname === "/beans"
+                    ? logPath
+                    : href
+              }
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-medium transition-colors",

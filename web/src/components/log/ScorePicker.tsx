@@ -14,12 +14,6 @@ interface ScorePickerProps {
 const { min: MIN_SCORE, max: MAX_SCORE } = RECIPE_LIMITS.rating;
 const SCORES = Array.from({ length: MAX_SCORE - MIN_SCORE + 1 }, (_, index) => MIN_SCORE + index);
 
-function activeTier(score: number): string {
-  if (score >= 8) return "border-success bg-success text-background";
-  if (score >= 5) return "border-primary bg-primary text-primary-foreground";
-  return "border-warning bg-warning text-background";
-}
-
 export function ScorePicker({ id, labelledBy, value, onChange }: ScorePickerProps) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -65,7 +59,7 @@ export function ScorePicker({ id, labelledBy, value, onChange }: ScorePickerProp
             className={cn(
               "tnum min-h-10 min-w-10 rounded-lg border text-base font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               active
-                ? activeTier(score)
+                ? "border-primary bg-primary text-primary-foreground"
                 : "border-input bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
             )}
           >

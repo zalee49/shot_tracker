@@ -10,11 +10,11 @@ import { cn } from "@/lib/utils";
 export const NAV_ITEMS = [
   { href: "/", label: "Log", icon: Coffee },
   { href: "/history", label: "History", icon: History },
-  { href: "/insights", label: "Insights", icon: ChartLine },
+  { href: "/beans", label: "Beans", icon: ChartLine },
 ] as const;
 
 export function NavLinks() {
-  const { historyPath } = useContext(TabState);
+  const { historyPath, logPath } = useContext(TabState);
   const pathname = usePathname();
   return (
     <nav className="hidden items-center gap-1 md:flex">
@@ -24,7 +24,13 @@ export function NavLinks() {
         return (
           <Link
             key={href}
-            href={href === "/history" ? historyPath : href}
+            href={
+              href === "/history"
+                ? historyPath
+                : href === "/" && pathname === "/beans"
+                  ? logPath
+                  : href
+            }
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors",

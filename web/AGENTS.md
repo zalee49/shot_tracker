@@ -24,7 +24,8 @@ npm run build     # production build and type check
 ```
 
 Use `npm test`, `npm run lint`, and `npm run build` as the default verification path after web app
-changes. For UI/runtime changes, also smoke-check `/`, `/history`, and `/insights`.
+changes. For UI/runtime changes, also smoke-check `/`, `/history`, `/history/[id]`, and `/beans`.
+Use `npm run dev:mock` for writes. Check the `/insights` redirect with a bean query.
 
 ## Environment and Access
 
@@ -40,7 +41,10 @@ changes. For UI/runtime changes, also smoke-check `/`, `/history`, and `/insight
 - `src/lib/intake.ts` owns the rules for logging a shot: form prefill, limits and messages.
   `src/actions/shots.ts` enforces them on the server, and owns delete and update validation and
   route revalidation.
-- Keep Insights bean-specific unless the user explicitly asks for cross-bean comparison.
+- `components/log/LogFlow.tsx` uses `lib/logSession.ts` for Set up, Pull and Taste.
+  Keep results separate from drafts. `lib/pendingDeletes.ts` owns the six-second Undo window.
+- `components/beans/BeanView.tsx` filters shots before calling `lib/best.ts` and `lib/insights.ts`.
+- Keep insights bean-specific unless the user explicitly asks for cross-bean comparison.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 

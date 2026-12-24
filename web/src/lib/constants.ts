@@ -34,5 +34,3 @@ export const RECIPE_LIMITS = {
   temperature: { min: 80, max: 100, step: 0.5 },
   rating: { min: 1, max: 10, step: 1 },
 } as const;
-
-export const DEFAULT_TARGET_RATIO = 2.0;

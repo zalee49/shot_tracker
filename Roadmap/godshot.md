@@ -4,7 +4,7 @@ This plan rebuilds the look and flow of a personal espresso tracker. Logging bec
 
 > **Date:** 2026-12-24.
 >
-> **Status:** Building locally. Independent reviews pending.
+> **Status:** All four phases built locally. Phase 1 reviewed separately. Independent reviews pending for Phases 2–4.
 >
 > **Goal:** Record only what the operator entered or timed, coach toward each bean's best shot, keep unfinished shots safe, and ship the bean-colour design on every screen.
 >
@@ -543,19 +543,19 @@ export function conclusionText(conclusion: Conclusion): { title: string; detail:
 
 **What to build.**
 
-- [ ] Move the route to `/beans`, rename the tab, and redirect `/insights` keeping its query (`docs/app/api-reference/config/next-config-js/redirects.md`).
-- [ ] In order: colour header with `BeanPicker`; the conclusion; "Recipe to beat" with "Use this recipe" (`/?from=<id>`); one scatter of score against ratio, time, grind or roast age, opening on the pattern's dimension (ratio when there is no pattern); then score bars, one per shot, with the best in ink.
-- [ ] Tapping a point or bar selects that shot in both charts and shows its details below them with a link, instead of a floating box. Arrow keys do the same. Labels never overlap, and score ticks are 1, 4, 7 and 10.
-- [ ] From 1024px, use two columns: conclusion and recipe beside the charts.
-- [ ] From this page, the Log tab opens `/?bean=<name>`. Hide pending deletes.
-- [ ] `formatRatio` prints `1:2.67`, `1:2.5` and `1:2` everywhere. Delete the global target (`useTargetRatio.ts`, `TargetRatioPopover.tsx`, `DEFAULT_TARGET_RATIO`), `ratioFlag`, `beanInsights` and its old tests, the old insights components and `chart-theme.tsx`, and any colour token left unused (`--chart-*` included).
-- [ ] Update `AGENTS.md`, `web/AGENTS.md` and `web/README.md` for the new routes, flow and files. Keep the bean-specific rule.
+- [x] Move the route to `/beans`, rename the tab, and redirect `/insights` keeping its query (`docs/app/api-reference/config/next-config-js/redirects.md`).
+- [x] In order: colour header with `BeanPicker`; the conclusion; "Recipe to beat" with "Use this recipe" (`/?from=<id>`); one scatter of score against ratio, time, grind or roast age, opening on the pattern's dimension (ratio when there is no pattern); then score bars, one per shot, with the best in ink.
+- [x] Tapping a point or bar selects that shot in both charts and shows its details below them with a link, instead of a floating box. Arrow keys do the same. Labels never overlap, and score ticks are 1, 4, 7 and 10.
+- [x] From 1024px, use two columns: conclusion and recipe beside the charts.
+- [x] From this page, the Log tab opens `/?bean=<name>`. Hide pending deletes.
+- [x] `formatRatio` prints `1:2.67`, `1:2.5` and `1:2` everywhere. Delete the global target (`useTargetRatio.ts`, `TargetRatioPopover.tsx`, `DEFAULT_TARGET_RATIO`), `ratioFlag`, `beanInsights` and its old tests, the old insights components and `chart-theme.tsx`, and any colour token left unused (`--chart-*` included).
+- [x] Update `AGENTS.md`, `web/AGENTS.md` and `web/README.md` for the new routes, flow and files. Keep the bean-specific rule.
 
 **Tests.** `logic.test.ts` for `formatRatio`. Manual: each `Conclusion` kind, an old `/insights?bean=` link, keyboard selection, both themes.
 
 **Acceptance:** Screenshots of a bean with a pattern and one with a single shot, on phone and desktop. `rg "useTargetRatio|ratioFlag|TargetRatioPopover" web/src` finds nothing. `npm test` and `npm run build` pass from `web/`.
 
-**As built:**
+**As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Full suite and production build passed using mock settings. Verified the old query redirect, all conclusion kinds, all four axes, linked keyboard and pointer selection, missing dates and scores, recipe reuse and Log navigation. Captured phone and desktop in both themes. Retired target symbols absent.
 
 ### Phase 4 review
 

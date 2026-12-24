@@ -1,20 +1,38 @@
 # Espresso Tracker (web)
 
 Production web app for Zach's espresso shot tracker — Next.js App Router +
-TypeScript + Tailwind + shadcn/ui + Recharts, backed by the same Supabase
+TypeScript + Tailwind + shadcn/ui, backed by the same Supabase
 `shots` table as the original Streamlit app (`../coffee_app.py`).
 
 ## Run locally
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in the values
-npm run dev                  # http://localhost:3000
 npm run dev:mock  # http://127.0.0.1:3100 with disposable practice shots
 ```
 
+The practice server uses invented data in memory. Restart to reset it or send
+`POST /__reset` to `http://127.0.0.1:4999`. Use `POST /__mode/slow`, `/down`,
+`/empty` or `/ok` under the same `/__mode` prefix to exercise loading and errors.
+Run one dev server at a time. For a connected session, copy `.env.example` to
+`.env.local`, fill in the variables and run `npm run dev` at http://localhost:3000.
+Connected writes affect the configured database.
+
 Other scripts: `npm run build`, `npm run lint`, `npm test` (Vitest unit tests
 for the ported ratio/delta/grind/normalization logic).
+
+## Pages
+
+- **Log** at `/` uses Set up, Pull and Taste. Skip the timer to enter time yourself.
+  The unfinished shot lives in `log_session` for up to 12 hours. A blank score saves as
+  null. Recent unscored shots can be rated on Log. The database must accept null ratings.
+- **History** at `/history` keeps filters in the URL. Open `/history/[id]` to edit
+  or reuse a recipe. Undo cancels deletion for six seconds. Closing the page
+  during the countdown keeps the shot.
+- **Beans** at `/beans?bean=Sunrise` shows one bean at a time. Existing
+  `/insights` links redirect with their query intact. `src/lib/best.ts` uses the
+  highest-scoring usable recipe, newest on ties. `src/lib/insights.ts` compares
+  scores within that bean. The charts and picker live in `src/components/beans`.
 
 ## Environment variables
 

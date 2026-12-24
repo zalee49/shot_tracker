@@ -264,7 +264,10 @@ export function LogFlow({ shots, disabled }: { shots: Shot[]; disabled: boolean 
   const [error, setError] = useState("");
   const busy = useRef(false);
   const current =
-    session ?? setupFor(findBean(beans, selected ?? params.get("bean") ?? "") ?? beans[0] ?? null);
+    session ??
+    (params.has("new") && !selected
+      ? setupFor(null)
+      : setupFor(findBean(beans, selected ?? params.get("bean") ?? "") ?? beans[0] ?? null));
   const bean = findBean(beans, current.beanName ?? "");
   const { draft } = current;
   const historyShots = entriesForBean(entries, bean?.name ?? "").map((e) => e.shot);

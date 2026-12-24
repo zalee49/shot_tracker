@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brewRatio, ratioFlag } from "../coaching";
+import { brewRatio, formatRatio } from "../coaching";
 import { metricDeltas } from "../deltas";
 import { roastAgeDays, roastAgeLabel } from "../format";
 import { parseGrindSize } from "../grind";
@@ -33,25 +33,15 @@ function shot(overrides: Partial<Shot>): Shot {
   };
 }
 
-describe("coaching (port of ratio_flag)", () => {
+describe("coaching", () => {
   it("computes the brew ratio", () => {
     expect(brewRatio(36, 18)).toBe(2);
     expect(brewRatio(36, 0)).toBeNull();
     expect(brewRatio(null, 18)).toBeNull();
   });
 
-  it("flags on target within ±0.05", () => {
-    expect(ratioFlag(36.9, 18, 2.0)?.message).toBe("On target");
-    expect(ratioFlag(35.1, 18, 2.0)?.message).toBe("On target");
-  });
-
-  it("flags over and under with advice", () => {
-    expect(ratioFlag(46, 17, 2.0)?.message).toBe(
-      "Over by 0.71 — try less yield or more dose",
-    );
-    expect(ratioFlag(30, 18, 2.0)?.message).toBe(
-      "Under by 0.33 — try more yield or less dose",
-    );
+  it("prints dose first and trims trailing zeros",()=>{
+    expect([8/3,2.5,2,null].map(formatRatio)).toEqual(["1:2.67","1:2.5","1:2","—"]);
   });
 });
 

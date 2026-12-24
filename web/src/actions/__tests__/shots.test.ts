@@ -136,7 +136,7 @@ describe("updateShot validation", () => {
     );
     expect(revalidatePath).toHaveBeenCalledWith("/");
     expect(revalidatePath).toHaveBeenCalledWith("/history");
-    expect(revalidatePath).toHaveBeenCalledWith("/insights");
+    expect(revalidatePath).toHaveBeenCalledWith("/beans");
     expect(revalidatePath).toHaveBeenCalledTimes(3);
   });
 });
