@@ -4,7 +4,7 @@ This plan rebuilds the look and flow of a personal espresso tracker. Logging bec
 
 > **Date:** 2026-12-24.
 >
-> **Status:** Proposed.
+> **Status:** Building locally. Independent reviews pending.
 >
 > **Goal:** Record only what the operator entered or timed, coach toward each bean's best shot, keep unfinished shots safe, and ship the bean-colour design on every screen.
 >
@@ -102,17 +102,17 @@ Medium effort. Stops made-up scores at once, and gives every later screen its co
 
 **What to build.**
 
-- [ ] `web/scripts/mock-db.mjs`, using only Node built-ins: an in-memory server on `127.0.0.1:4999` covering those four requests, which then starts `next dev -p 3100` with `SUPABASE_URL=http://127.0.0.1:4999` and `SUPABASE_KEY=mock` in its environment, which take precedence over `web/.env.local`. It stops both on exit. The script itself never reads `.env.local` (the child `next dev` still loads it for any other variables).
-- [ ] About 40 invented shots over 5 beans, dated relative to today. Include an unscored shot from today, an undated shot, a backdated shot with a high ID, missing temperature and brew time, a non-numeric grind ("2.5 turns"), one bean spelled in two cases, and one bean with a single shot.
-- [ ] Control routes: `POST /__mode/<ok|down|empty|slow>` and `POST /__reset`. `slow` delays each reply by 1.5s.
-- [ ] It prints `Practice database: nothing here reaches Supabase.` If port 4999, port 3100 or the Next.js lock is taken, it says which and exits without stopping the other process.
-- [ ] Add the script to `web/package.json`, the Commands sections of `AGENTS.md` and `web/AGENTS.md`, and the script list under Run locally in `web/README.md`.
+- [x] `web/scripts/mock-db.mjs`, using only Node built-ins: an in-memory server on `127.0.0.1:4999` covering those four requests, which then starts `next dev -p 3100` with `SUPABASE_URL=http://127.0.0.1:4999` and `SUPABASE_KEY=mock` in its environment, which take precedence over `web/.env.local`. It stops both on exit. The script itself never reads `.env.local` (the child `next dev` still loads it for any other variables).
+- [x] About 40 invented shots over 5 beans, dated relative to today. Include an unscored shot from today, an undated shot, a backdated shot with a high ID, missing temperature and brew time, a non-numeric grind ("2.5 turns"), one bean spelled in two cases, and one bean with a single shot.
+- [x] Control routes: `POST /__mode/<ok|down|empty|slow>` and `POST /__reset`. `slow` delays each reply by 1.5s.
+- [x] It prints `Practice database: nothing here reaches Supabase.` If port 4999, port 3100 or the Next.js lock is taken, it says which and exits without stopping the other process.
+- [x] Add the script to `web/package.json`, the Commands sections of `AGENTS.md` and `web/AGENTS.md`, and the script list under Run locally in `web/README.md`.
 
 **Tests.** Manual: log, edit and delete a shot, restart, and confirm the original data returns. Switch through each mode.
 
 **Acceptance:** All three pages show only the invented beans, and the terminal shows their requests reaching `127.0.0.1:4999`. `web/.env.local` is not touched.
 
-**As built:**
+**As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Exercised all pages, create, edit, delete, each mode and restart. Loopback requests confirmed. Next refreshed its generated guidance.
 
 ### GS1.2 [boundary] — Save only what was entered, and find each bean's best shot
 

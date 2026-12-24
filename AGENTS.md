@@ -18,6 +18,7 @@ Run primary app commands from `web/`:
 
 ```bash
 npm run dev       # local app at http://localhost:3000
+npm run dev:mock  # http://127.0.0.1:3100 with disposable practice shots
 npm test          # Vitest unit tests
 npx vitest run <file>   # one test file
 npx tsc --noEmit        # type check only

@@ -10,6 +10,7 @@ TypeScript + Tailwind + shadcn/ui + Recharts, backed by the same Supabase
 npm install
 cp .env.example .env.local   # fill in the values
 npm run dev                  # http://localhost:3000
+npm run dev:mock  # http://127.0.0.1:3100 with disposable practice shots
 ```
 
 Other scripts: `npm run build`, `npm run lint`, `npm test` (Vitest unit tests
