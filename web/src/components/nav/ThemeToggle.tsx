@@ -11,7 +11,7 @@ const THEMES = [
 ] as const;
 
 const BUTTON_CLASS =
-  "grid size-9 shrink-0 place-items-center rounded-lg text-stone-300 transition-colors hover:bg-white/5 hover:text-white";
+  "grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted";
 
 function subscribeToNothing() {
   return () => {};

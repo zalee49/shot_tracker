@@ -48,8 +48,8 @@ describe("buildShotLog", () => {
 
   it("lists each bean once, most recently used first, under its newest spelling", () => {
     expect(buildShotLog(newestFirst).beans).toEqual([
-      { name: "Kenya AA", latestShot: kenyaNew },
-      { name: "Colombia", latestShot: colombia },
+      { color: "#f2a65a", name: "Kenya AA", latestShot: kenyaNew },
+      { color: "#5fb3a3", name: "Colombia", latestShot: colombia },
     ]);
   });
 

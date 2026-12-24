@@ -181,7 +181,7 @@ Both functions take one bean's shots; neither filters by bean name. `aimFor` use
 
 **What to build.**
 
-- [ ] Replace the colour variables, keeping the shadcn names so existing parts restyle themselves. Remove the sidebar tokens; keep any chart token until GS4.2 replaces its chart.
+- [x] Replace the colour variables, keeping the shadcn names so existing parts restyle themselves. Remove the sidebar tokens; keep any chart token until GS4.2 replaces its chart.
 
 | Role | Light | Dark |
 | :-- | :-- | :-- |
@@ -194,18 +194,18 @@ Both functions take one bean's shots; neither filters by bean name. `aimFor` use
 | Control outline (`--input`) | `#7a8387` | `#767f84` |
 | Delete and errors | `#b3261e` | `#ff8a80` |
 
-- [ ] Use Archivo with its `wdth` axis for all text (`docs/app/api-reference/components/font.md`). Large names and numbers use weight 700–750 at width 72–84%. Remove Geist, Geist Mono and the Georgia titles. Headings and labels use sentence case.
-- [ ] Add `color: string` to `Bean` in `shotLog.ts`, from `web/src/lib/beanColors.ts`. Beans take colours in order of their lowest shot ID, wrapping after ten: `#f2a65a #5fb3a3 #9aa8ec #ee8fa6 #b7cc52 #72b7e6 #f0826a #c79be0 #d6b98c #f0cb45`. A shot with a blank bean name uses `#c9cfd1`. Text on a bean colour is always `#17191c`, in both themes. Because the order comes from the lowest shot ID still stored, deleting a bean's earliest shot can move colours; adding or editing shots cannot.
-- [ ] Buttons, inputs and select triggers are at least 44px tall by default. The destructive button is solid.
-- [ ] Below 768px, hide the top bar, keep the bottom tabs, respect the safe areas, and put the theme control in a footer on History and Insights. From 768px, a neutral top bar holds the name, tabs and theme control. Share one tab list.
-- [ ] Add `not-found.tsx` with a link to Log, a Try again button on the database error banner (`router.refresh()`), and one shared empty state using `highlands.svg` with an action link.
-- [ ] Add `manifest.ts` and icons made from `BeanMark` on apricot (`docs/app/api-reference/file-conventions/metadata/`). Remove the Vercel favicon and the five unused starter SVGs in `web/public/`.
+- [x] Use Archivo with its `wdth` axis for all text (`docs/app/api-reference/components/font.md`). Large names and numbers use weight 700–750 at width 72–84%. Remove Geist, Geist Mono and the Georgia titles. Headings and labels use sentence case.
+- [x] Add `color: string` to `Bean` in `shotLog.ts`, from `web/src/lib/beanColors.ts`. Beans take colours in order of their lowest shot ID, wrapping after ten: `#f2a65a #5fb3a3 #9aa8ec #ee8fa6 #b7cc52 #72b7e6 #f0826a #c79be0 #d6b98c #f0cb45`. A shot with a blank bean name uses `#c9cfd1`. Text on a bean colour is always `#17191c`, in both themes. Because the order comes from the lowest shot ID still stored, deleting a bean's earliest shot can move colours; adding or editing shots cannot.
+- [x] Buttons, inputs and select triggers are at least 44px tall by default. The destructive button is solid.
+- [x] Below 768px, hide the top bar, keep the bottom tabs, respect the safe areas, and put the theme control in a footer on History and Insights. From 768px, a neutral top bar holds the name, tabs and theme control. Share one tab list.
+- [x] Add `not-found.tsx` with a link to Log, a Try again button on the database error banner (`router.refresh()`), and one shared empty state using `highlands.svg` with an action link.
+- [x] Add `manifest.ts` and icons made from `BeanMark` on apricot (`docs/app/api-reference/file-conventions/metadata/`). Remove the Vercel favicon and the five unused starter SVGs in `web/public/`.
 
 **Tests.** `beanColors.test.ts`: the same colours in any input order, spellings of one bean share a colour, the eleventh bean wraps, and logging or backdating a shot changes none.
 
 **Acceptance:** Screenshots of all three pages, the 404, the empty state and the outage banner in both themes. The manifest and icons load without errors.
 
-**As built:**
+**As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Color and ordering tests passed. Captured six views in both sizes and themes. Only deliberate 404 and outage diagnostics appeared. Icon and manifest requests returned 200. Outline contrast against page or card is at least 3.38 to 1.
 
 ### Phase 1 review
 

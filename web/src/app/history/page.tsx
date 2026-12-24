@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/nav/ThemeToggle";
 import { HistoryList } from "@/components/history/HistoryList";
 import { EmptyState, StatusBanners } from "@/components/StatusBanners";
 import { beanFromQuery, buildShotLog, type BeanQuery } from "@/lib/shotLog";
@@ -34,6 +35,7 @@ export default async function HistoryPage({
           initialBean={beanFromQuery(query)}
         />
       )}
+      <footer className="mt-4 flex items-center justify-center gap-2 md:hidden">Theme <ThemeToggle /></footer>
     </div>
   );
 }

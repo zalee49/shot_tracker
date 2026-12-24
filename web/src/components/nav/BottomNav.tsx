@@ -2,14 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Coffee, History, ChartLine } from "lucide-react";
+import { NAV_ITEMS } from "./NavLinks";
 import { cn } from "@/lib/utils";
-
-const TABS = [
-  { href: "/", label: "Log Shot", icon: Coffee },
-  { href: "/history", label: "History", icon: History },
-  { href: "/insights", label: "Insights", icon: ChartLine },
-] as const;
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -19,7 +13,7 @@ export function BottomNav() {
       aria-label="Primary"
     >
       <div className="mx-auto flex max-w-2xl">
-        {TABS.map(({ href, label, icon: Icon }) => {
+        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = pathname === href;
           return (
             <Link

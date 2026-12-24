@@ -1,3 +1,4 @@
+import { beanColors, beanKey } from "./beanColors";
 import { normalizeText, type Shot } from "./shots";
 
 // Select requires a nonempty value. A normalized bean name can never be whitespace.
@@ -19,6 +20,7 @@ export function beanQuery(bean: string): string {
 
 export interface Bean {
   name: string;
+  color: string;
   latestShot: Shot;
 }
 
@@ -36,11 +38,6 @@ export interface ShotLog {
   entries: LogEntry[];
 }
 
-/** Names that differ only in case or spacing are the same bean. Blank names match nothing. */
-function beanKey(name: string): string {
-  return normalizeText(name).toLowerCase();
-}
-
 export function newestFirst(a: Shot, b: Shot): number {
   return (b.date ?? "").localeCompare(a.date ?? "") || (b.id ?? -1) - (a.id ?? -1);
 }
@@ -49,6 +46,7 @@ export function newestFirst(a: Shot, b: Shot): number {
 export function buildShotLog(shots: Shot[]): ShotLog {
   const entries: LogEntry[] = [];
   const entryAwaitingPrevious = new Map<string, LogEntry>();
+  const colors = beanColors(shots);
   const beans: Bean[] = [];
 
   for (const shot of [...shots].sort(newestFirst)) {
@@ -61,7 +59,7 @@ export function buildShotLog(shots: Shot[]): ShotLog {
     if (newerEntry) {
       newerEntry.previousShot = shot;
     } else {
-      beans.push({ name: normalizeText(shot.bean_name), latestShot: shot });
+      beans.push({ color: colors.get(key)!, name: normalizeText(shot.bean_name), latestShot: shot });
     }
     entryAwaitingPrevious.set(key, entry);
   }
