@@ -1,4 +1,5 @@
 "use client";
+import { usePendingDeletes } from "@/lib/pendingDeletes";
 
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
@@ -251,7 +252,8 @@ function TasteStep({
 }
 
 export function LogFlow({ shots, disabled }: { shots: Shot[]; disabled: boolean }) {
-  const { beans, entries } = buildShotLog(shots);
+  const deleting = usePendingDeletes();
+  const { beans, entries } = buildShotLog(shots.filter((shot) => !deleting.has(shot.id ?? -1)));
   const { session, save, clear } = useLogSession();
   const today = useToday();
   const params = useSearchParams();

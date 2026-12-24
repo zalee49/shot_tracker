@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Pencil } from "lucide-react";
@@ -18,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { AdjustmentChips } from "@/components/log/AdjustmentChips";
+
 import {
   BeanDetailInputs,
   FIELD_IDS,
@@ -32,13 +32,8 @@ import {
 import { ScorePicker } from "@/components/log/ScorePicker";
 import { updateShot } from "@/actions/shots";
 import { RECIPE_LIMITS } from "@/lib/constants";
-import { displayDate, todayISO } from "@/lib/format";
-import {
-  checkShot,
-  draftFromShot,
-  stepRecipeValue,
-  type ShotField,
-} from "@/lib/intake";
+import { displayDate } from "@/lib/format";
+import { checkShot, draftFromShot, stepRecipeValue, type ShotField } from "@/lib/intake";
 import type { Shot } from "@/lib/shots";
 
 interface EditShotDialogProps {
@@ -48,14 +43,37 @@ interface EditShotDialogProps {
 
 export function EditShotDialog({ shotId, shot }: EditShotDialogProps) {
   const [open, setOpen] = useState(false);
+  const dirtyRef = useRef(false);
+  function close() {
+    setOpen(false);
+    if (window.history.state?.editing) window.history.back();
+  }
+  useEffect(() => {
+    if (!open) return;
+    function onBack() {
+      if (!dirtyRef.current || window.confirm("Discard changes?")) setOpen(false);
+      else window.history.pushState({ editing: true }, "", location.href);
+    }
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, [open]);
   const beanName = shot.bean_name || "Unknown bean";
   const dateLabel = displayDate(shot.date);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          dirtyRef.current = false;
+          window.history.pushState({ editing: true }, "", location.href);
+          setOpen(true);
+        } else if (!dirtyRef.current || window.confirm("Discard changes?")) close();
+      }}
+    >
       <DialogTrigger asChild>
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
           aria-label={`Edit ${beanName} shot from ${dateLabel}`}
           className="gap-1.5"
@@ -65,7 +83,7 @@ export function EditShotDialog({ shotId, shot }: EditShotDialogProps) {
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 sm:max-w-lg"
+        className="flex h-dvh max-w-full flex-col gap-4 rounded-none py-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-full md:h-auto md:max-h-[90dvh] md:max-w-xl md:rounded-2xl"
         // Focus the dialog, not its first input, so a phone keyboard doesn't open over it.
         onOpenAutoFocus={(event) => {
           event.preventDefault();
@@ -79,7 +97,7 @@ export function EditShotDialog({ shotId, shot }: EditShotDialogProps) {
           </DialogDescription>
         </DialogHeader>
         {/* Mounted only while open, so each opening starts from the stored shot. */}
-        <EditShotForm shotId={shotId} shot={shot} onSaved={() => setOpen(false)} />
+        <EditShotForm shotId={shotId} shot={shot} dirtyRef={dirtyRef} onSaved={close} />
       </DialogContent>
     </Dialog>
   );
@@ -88,37 +106,31 @@ export function EditShotDialog({ shotId, shot }: EditShotDialogProps) {
 interface EditShotFormProps {
   shotId: number;
   shot: Shot;
+  dirtyRef: React.RefObject<boolean>;
   onSaved: () => void;
 }
 
-function EditShotForm({ shotId, shot, onSaved }: EditShotFormProps) {
+function EditShotForm({ shotId, shot, dirtyRef, onSaved }: EditShotFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [draft, setDraft] = useState(() => draftFromShot(shot));
-  const [shotDate, setShotDate] = useState(() => shot.date ?? todayISO());
-  const [fieldError, setFieldError] = useState<{ field?: ShotField; message: string } | null>(
-    null,
-  );
-
-  // Every field with a control is on screen here; anything else shows above the buttons.
-  const errorField = fieldError?.field;
-  const errorIsInline = errorField !== undefined && FIELD_IDS[errorField] !== undefined;
-  const errorFor: ErrorFor = (field) =>
-    fieldError && errorIsInline && field === errorField ? fieldError.message : undefined;
-  const formError = fieldError && !errorIsInline ? fieldError.message : null;
-
+  const [shotDate, setShotDate] = useState(() => shot.date ?? "");
+  const [issues, setIssues] = useState<{ field?: ShotField; message: string }[]>([]);
   useEffect(() => {
-    const id = fieldError?.field && FIELD_IDS[fieldError.field];
-    if (id) document.getElementById(id)?.focus();
-  }, [fieldError]);
+    dirtyRef.current =
+      shotDate !== (shot.date ?? "") ||
+      JSON.stringify(draft) !== JSON.stringify(draftFromShot(shot));
+  }, [dirtyRef, shotDate, draft, shot]);
+  const errorFor: ErrorFor = (field) => issues.find((i) => i.field === field)?.message;
+  const formError = issues.find((i) => !i.field || !FIELD_IDS[i.field])?.message;
 
   const setField: SetField = (key, value) => {
-    setFieldError(null);
+    setIssues((old) => old.filter((i) => i.field !== key));
     setDraft((current) => ({ ...current, [key]: value }));
   };
 
   function stepField(field: "dose" | "yield" | "brew_time" | "temperature", delta: 1 | -1) {
-    setFieldError(null);
+    setIssues((old) => old.filter((i) => i.field !== field));
     setDraft((current) => ({
       ...current,
       [field]: stepRecipeValue(current[field], field, delta),
@@ -131,18 +143,25 @@ function EditShotForm({ shotId, shot, onSaved }: EditShotFormProps) {
     const date = shotDate;
     const checked = checkShot(draft, date);
     if (!checked.ok) {
-      setFieldError({ field: checked.field, message: checked.error });
+      setIssues(checked.issues);
+      if (checked.field) document.getElementById(FIELD_IDS[checked.field] ?? "")?.focus();
       return;
     }
-    setFieldError(null);
+    setIssues([]);
 
     startTransition(async () => {
-      const result = await updateShot(shotId, draft, date);
+      const result = await updateShot(shotId, draft, date).catch(() => ({
+        ok: false,
+        field: undefined,
+        error: "Update unconfirmed. Reload History to check.",
+      }));
       if (!result.ok) {
-        setFieldError({
-          field: result.field,
-          message: result.error ?? "Could not update the shot.",
-        });
+        setIssues([
+          {
+            field: result.field,
+            message: result.error ?? "Could not update the shot.",
+          },
+        ]);
         return;
       }
       toast.success("Shot updated.");
@@ -155,16 +174,41 @@ function EditShotForm({ shotId, shot, onSaved }: EditShotFormProps) {
     <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="-mx-4 min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-1">
         <section className="space-y-3">
-          <h3 className="text-xs font-semibold text-muted-foreground">
-            Bean details
-          </h3>
-          <BeanDetailInputs fields={draft} setField={setField} errorFor={errorFor} showName />
+          <h3 className="text-xs font-semibold text-muted-foreground">Tasting</h3>
+          <div className="space-y-3">
+            <div className="flex items-baseline justify-between">
+              <Label id="score-label">Score</Label>
+              <span className="tnum rounded-lg bg-accent px-3 py-1 text-lg font-semibold text-primary">
+                {draft.rating === null ? "Not scored" : `${draft.rating}/10`}
+              </span>
+            </div>
+            <ScorePicker
+              id="score"
+              labelledBy="score-label"
+              value={draft.rating}
+              onChange={(value) => setField("rating", value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="tasting-notes">Tasting notes</Label>
+            <TastingNoteChips
+              notes={draft.tasting_notes}
+              onChange={(notes) => setField("tasting_notes", notes)}
+            />
+            <Textarea
+              id="tasting-notes"
+              value={draft.tasting_notes}
+              onChange={(event) => setField("tasting_notes", event.target.value)}
+              placeholder="Sweetness, acidity, body, finish, and flavors"
+              rows={3}
+              className="min-h-24 resize-y bg-card"
+              {...invalidProps("tasting-notes", errorFor("tasting_notes"))}
+            />
+            <FieldError id="tasting-notes" error={errorFor("tasting_notes")} />
+          </div>
         </section>
-
         <section className="space-y-3">
-          <h3 className="text-xs font-semibold text-muted-foreground">
-            Shot recipe
-          </h3>
+          <h3 className="text-xs font-semibold text-muted-foreground">Shot recipe</h3>
           <div className="space-y-2">
             <Label htmlFor="shot-date">Shot date</Label>
             <Input
@@ -172,7 +216,7 @@ function EditShotForm({ shotId, shot, onSaved }: EditShotFormProps) {
               type="date"
               value={shotDate}
               onChange={(event) => {
-                setFieldError(null);
+                setIssues([]);
                 setShotDate(event.target.value);
               }}
               className="tnum h-11 bg-card"
@@ -234,50 +278,10 @@ function EditShotForm({ shotId, shot, onSaved }: EditShotFormProps) {
             />
             <FieldError id="grind-size" error={errorFor("grind_size")} />
           </div>
-          <div className="space-y-2">
-            <Label>Adjustments vs last shot</Label>
-            <AdjustmentChips
-              selected={draft.adjustments}
-              onChange={(selected) => setField("adjustments", selected)}
-            />
-          </div>
         </section>
-
         <section className="space-y-3">
-          <h3 className="text-xs font-semibold text-muted-foreground">
-            Tasting
-          </h3>
-          <div className="space-y-3">
-            <div className="flex items-baseline justify-between">
-              <Label id="score-label">Score</Label>
-              <span className="tnum rounded-lg bg-accent px-3 py-1 text-lg font-semibold text-primary">
-                {draft.rating === null ? "Not scored" : `${draft.rating}/10`}
-              </span>
-            </div>
-            <ScorePicker
-              id="score"
-              labelledBy="score-label"
-              value={draft.rating}
-              onChange={(value) => setField("rating", value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="tasting-notes">Tasting notes</Label>
-            <TastingNoteChips
-              notes={draft.tasting_notes}
-              onChange={(notes) => setField("tasting_notes", notes)}
-            />
-            <Textarea
-              id="tasting-notes"
-              value={draft.tasting_notes}
-              onChange={(event) => setField("tasting_notes", event.target.value)}
-              placeholder="Sweetness, acidity, body, finish, and flavors"
-              rows={3}
-              className="min-h-24 resize-y bg-card"
-              {...invalidProps("tasting-notes", errorFor("tasting_notes"))}
-            />
-            <FieldError id="tasting-notes" error={errorFor("tasting_notes")} />
-          </div>
+          <h3 className="text-xs font-semibold text-muted-foreground">Bean details</h3>
+          <BeanDetailInputs fields={draft} setField={setField} errorFor={errorFor} showName />
         </section>
       </div>
 

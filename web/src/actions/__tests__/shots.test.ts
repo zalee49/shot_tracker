@@ -150,3 +150,9 @@ it("rates only with a valid ID, score and notes", async () => {
   expect(patchShot).toHaveBeenCalledExactlyOnceWith(4,{rating:8,tasting_notes:"Berry"});
   expect(revalidatePath).toHaveBeenCalledTimes(3);
 });
+
+it("leaves legacy adjustment text untouched during an edit", async () => {
+  vi.mocked(patchShot).mockResolvedValue({ error: null });
+  await updateShot(7, validDraft, "2026-07-07");
+  expect(vi.mocked(patchShot).mock.calls[0][1]).not.toHaveProperty("grind_direction");
+});

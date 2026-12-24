@@ -426,16 +426,16 @@ Medium effort. Four times as many shots on screen, and safe, obvious editing.
 
 **What to build.**
 
-- [ ] `web/src/app/history/[id]/page.tsx`: bean colour header, score, recipe, what changed since the previous shot, notes and details, then Edit, Use this recipe (`/?from=<id>`) and Delete. The Back control returns to History as it was left.
-- [ ] Editing is full screen on phones, ordered score, notes, recipe, bean details. Closing with changes asks "Discard changes?". It shows every issue at once. Adjustment chips go; the stored value is kept.
-- [ ] `web/src/lib/pendingDeletes.ts` and a component in the root layout: `deleteWithUndo(shotId, label)` hides the shot, shows an Undo toast, and calls `deleteShot` after 6 seconds, including when the operator has moved to another page. `usePendingDeletes(): ReadonlySet<number>` lets lists hide it.
-- [ ] Replace the card's collapsible with "Open shot". Delete `DeleteShotDialog` and `AdjustmentChips`.
+- [x] `web/src/app/history/[id]/page.tsx`: bean colour header, score, recipe, what changed since the previous shot, notes and details, then Edit, Use this recipe (`/?from=<id>`) and Delete. The Back control returns to History as it was left.
+- [x] Editing is full screen on phones, ordered score, notes, recipe, bean details. Closing with changes asks "Discard changes?". It shows every issue at once. Adjustment chips go; the stored value is kept.
+- [x] `web/src/lib/pendingDeletes.ts` and a component in the root layout: `deleteWithUndo(shotId, label)` hides the shot, shows an Undo toast, and calls `deleteShot` after 6 seconds, including when the operator has moved to another page. `usePendingDeletes(): ReadonlySet<number>` lets lists hide it.
+- [x] Replace the card's collapsible with "Open shot". Delete `DeleteShotDialog` and `AdjustmentChips`.
 
 **Tests.** `pendingDeletes.test.ts` with fake timers: undo stops the request, the timer sends exactly one, two shots stay independent, and a failure restores the shot. Manual: discard warning by Escape, Close and Back.
 
 **Acceptance:** On the practice database, delete, undo, delete again, and change page within six seconds. The shot is gone only after the second delete.
 
-**As built:**
+**As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Pending-delete and action tests passed. Reused the root Toaster with expanded Undo actions. Checked both sizes/themes, three discard paths, edit, Undo, then deletion while on Log. PATCH omits legacy adjustments.
 
 ### GS3.2 — Turn History into a compact list that keeps its filters
 

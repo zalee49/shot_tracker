@@ -33,7 +33,7 @@ export default function RootLayout({
             {children}
           </main>
           <BottomNav />
-          <Toaster position="top-center" />
+          <Toaster expand position="top-center" />
         </ThemeProvider>
       </body>
     </html>

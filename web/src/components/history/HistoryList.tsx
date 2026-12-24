@@ -25,6 +25,7 @@ import { formatRatio } from "@/lib/coaching";
 import { ALL_BEANS, beanQuery, findBean, type Bean, type LogEntry } from "@/lib/shotLog";
 import { useTargetRatio } from "@/lib/useTargetRatio";
 import { useToday } from "@/lib/useToday";
+import {usePendingDeletes} from "@/lib/pendingDeletes";
 import { ShotCard } from "./ShotCard";
 
 interface HistoryListProps {
@@ -35,6 +36,7 @@ interface HistoryListProps {
 }
 
 export function HistoryList({ entries, beans, initialBean }: HistoryListProps) {
+  const pending=usePendingDeletes();
   const router = useRouter();
   const today = useToday();
   const searchInput = useRef<HTMLInputElement>(null);
@@ -55,11 +57,11 @@ export function HistoryList({ entries, beans, initialBean }: HistoryListProps) {
   const [filters, setFilters] = useState<HistoryFilter[]>([]);
   const [sort, setSort] = useState<HistorySort>("Last logged");
   const filteredEntries = useMemo(
-    () => selectHistory(entries, {
+    () => selectHistory(entries.filter(e=>!pending.has(e.shot.id??-1)), {
       bean: activeBeanFilter === ALL_BEANS ? null : activeBeanFilter,
       search, filters, sort, targetRatio,
     }),
-    [entries, activeBeanFilter, search, filters, sort, targetRatio],
+    [pending,entries, activeBeanFilter, search, filters, sort, targetRatio],
   );
   const groups = useMemo(
     () => sort === "Last logged" || sort === "Oldest logged"

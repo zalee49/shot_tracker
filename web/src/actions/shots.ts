@@ -59,7 +59,9 @@ export async function updateShot(
     return { ok: false, error: checked.error, field: checked.field };
   }
 
-  const { error } = await patchShot(shotId, checked.row);
+  const changes: Partial<typeof checked.row> = checked.row;
+  delete changes.grind_direction; // Preserve legacy adjustments verbatim.
+  const { error } = await patchShot(shotId, changes);
   if (error !== null) {
     return { ok: false, error };
   }
