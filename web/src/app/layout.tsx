@@ -29,7 +29,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <AppHeader />
-          <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-[calc(4.5rem+env(safe-area-inset-bottom))] pt-[calc(1.25rem+env(safe-area-inset-top))] md:px-7 md:pt-8 md:pb-12">
+          <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-[calc(4.5rem+env(safe-area-inset-bottom))] pt-[calc(1.25rem+env(safe-area-inset-top))] md:px-7 md:pt-5 md:pb-4">
             {children}
           </main>
           <BottomNav />

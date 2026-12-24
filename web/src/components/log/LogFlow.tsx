@@ -4,7 +4,8 @@ import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { PullStep } from "./PullStep";
 import { startPull } from "@/lib/logSession";
-import { toast } from "sonner";
+import { ResultStep, type Result } from "./ResultStep";
+import { ScoreReminder } from "./ScoreReminder";
 import { createShot } from "@/actions/shots";
 import { roastAgeLabel, scoreText } from "@/lib/format";
 import { grindStep, stepGrind } from "@/lib/grind";
@@ -254,6 +255,7 @@ export function LogFlow({ shots, disabled }: { shots: Shot[]; disabled: boolean 
   const { session, save, clear } = useLogSession();
   const today = useToday();
   const params = useSearchParams();
+  const [result, setResult] = useState<Result | null>(null);
   const [selected, select] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [issues, setIssues] = useState<{ field?: ShotField; message: string }[]>([]);
@@ -320,6 +322,8 @@ export function LogFlow({ shots, disabled }: { shots: Shot[]; disabled: boolean 
   }
   async function submit() {
     if (disabled || busy.current || !validate(false)) return;
+    const checked = checkShot(draft, date);
+    if (!checked.ok) return;
     busy.current = true;
     setPending(true);
     try {
@@ -328,9 +332,12 @@ export function LogFlow({ shots, disabled }: { shots: Shot[]; disabled: boolean 
         setError(response.error ?? "Could not log shot.");
         return;
       }
-      select(draft.bean_name);
+      select(checked.row.bean_name);
       clear();
-      toast.success("Shot logged");
+      setResult({
+        shot: { ...checked.row, id: null },
+        prior: entriesForBean(entries, checked.row.bean_name).map((e) => e.shot),
+      });
       window.scrollTo(0, 0);
     } catch {
       setError("Save unconfirmed. Check History before trying again.");
@@ -339,6 +346,14 @@ export function LogFlow({ shots, disabled }: { shots: Shot[]; disabled: boolean 
       setPending(false);
     }
   }
+  if (result && !session)
+    return (
+      <ResultStep
+        result={result}
+        another={() => setResult(null)}
+        color={bean?.color ?? "#f2a65a"}
+      />
+    );
   const form = { current, change, setField, errorFor, target };
   if (current.step === "pull")
     return (
@@ -373,6 +388,7 @@ export function LogFlow({ shots, disabled }: { shots: Shot[]; disabled: boolean 
           .filter(Boolean)
           .join(", ")}
       </BeanPicker>
+      <ScoreReminder shots={entries.map((e) => e.shot)} today={today} />
     </SetupStep>
   );
 }

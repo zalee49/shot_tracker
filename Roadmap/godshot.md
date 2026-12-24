@@ -391,15 +391,15 @@ export function aimFor(shots: Shot[], dose: number): Aim;
 
 **What to build.**
 
-- [ ] `ResultStep.tsx`, replacing the success toast: the score or "Not scored yet"; one sentence ("Your best Sunrise yet", "One point below your best", "Ties your best"); what changed since the last shot; "Pull another" and "View in History". It is not saved in the session.
-- [ ] Put the sentence and change rules in `web/src/lib/result.ts` as pure functions.
-- [ ] The reminder ("Sunrise from today isn't scored") opens a small sheet with score, chips and note, and saves with `rateShot`. If saving fails, the sheet stays open with what was entered.
+- [x] `ResultStep.tsx`, replacing the success toast: the score or "Not scored yet"; one sentence ("Your best Sunrise yet", "One point below your best", "Ties your best"); what changed since the last shot; "Pull another" and "View in History". It is not saved in the session.
+- [x] Put the sentence and change rules in `web/src/lib/result.ts` as pure functions.
+- [x] The reminder ("Sunrise from today isn't scored") opens a small sheet with score, chips and note, and saves with `rateShot`. If saving fails, the sheet stays open with what was entered.
 
 **Tests.** `result.test.ts`: first shot, new best, tie, below best, unscored, unscored previous. Manual: the reminder disappears after scoring, and a failed save keeps the input.
 
 **Acceptance:** On the practice database, log without a score, then score from the reminder. History shows the score, and nothing else on the shot changed.
 
-**As built:**
+**As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Result tests passed. Captured both sizes and themes. Simulated a failed score patch, confirmed preserved input, retried and checked History and the complete stored row. Only score and notes changed.
 
 ### Phase 2 review
 
