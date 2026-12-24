@@ -356,16 +356,16 @@ export function aimFor(shots: Shot[], dose: number): Aim;
 
 **What to build.**
 
-- [ ] `PullStep.tsx`, covering navigation: bean, dose and aim at the top; the elapsed whole seconds, very large; a dashed line at 79% of the height reading "Best shot, 28 s", or "Starting point, 28 s" without a best; a Stop button at least 120px tall; and a small Cancel.
-- [ ] The fill reaches the dashed line at the target time, keeps rising after it, and stops at the top. It is drawn from the start time, so it is right after a reload or an unlock. With reduced motion it moves once a second.
-- [ ] Start shot becomes the main button, with "Log without the timer" below it.
-- [ ] Focus starts on Stop. Screen readers hear the start, the target time and the stop, not every second.
+- [x] `PullStep.tsx`, covering navigation: bean, dose and aim at the top; the elapsed whole seconds, very large; a dashed line at 79% of the height reading "Best shot, 28 s", or "Starting point, 28 s" without a best; a Stop button at least 120px tall; and a small Cancel.
+- [x] The fill reaches the dashed line at the target time, keeps rising after it, and stops at the top. It is drawn from the start time, so it is right after a reload or an unlock. With reduced motion it moves once a second.
+- [x] Start shot becomes the main button, with "Log without the timer" below it.
+- [x] Focus starts on Stop. Screen readers hear the start, the target time and the stop, not every second.
 
 **Tests.** Manual on the practice database: reload mid-pull, pass the target, cancel, pass 120 seconds, and reduced motion.
 
 **Acceptance:** Screenshots before and past the target line. After a reload mid-pull the count is within one second of a separate stopwatch.
 
-**As built:**
+**As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Observed 2 seconds at 2.75 elapsed after reload. Captured both sides of the target at both widths and themes. Exercised Cancel, Stop, reduced motion and simulated 121 seconds.
 
 ### GS2.4 [boundary] — Show how the shot compares, and remind about unscored ones
 

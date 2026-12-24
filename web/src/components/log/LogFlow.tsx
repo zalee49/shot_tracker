@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
+import { PullStep } from "./PullStep";
+import { startPull } from "@/lib/logSession";
 import { toast } from "sonner";
 import { createShot } from "@/actions/shots";
 import { roastAgeLabel, scoreText } from "@/lib/format";
@@ -49,7 +51,7 @@ function SetupStep({
   bean: Bean | null;
   recent: string[];
   today: string;
-  proceed: () => void;
+  proceed: (timer: boolean) => void;
   children: React.ReactNode;
 }) {
   const { draft } = current;
@@ -144,7 +146,10 @@ function SetupStep({
           </div>
         )}
       </details>
-      <button className="action" onClick={proceed}>
+      <button className="action" onClick={() => proceed(true)}>
+        Start shot
+      </button>
+      <button className="w-full font-semibold" onClick={() => proceed(false)}>
         Log without the timer
       </button>
     </>
@@ -171,6 +176,15 @@ function TasteStep({
           Back
         </button>
       </header>
+      {current.overran ? (
+        <p role="alert">
+          The timer passed two minutes or the clock moved backwards. Enter the time below.
+        </p>
+      ) : (
+        <span className="sr-only" role="status">
+          {draft.brew_time ? "Shot stopped. " + draft.brew_time + " seconds." : ""}
+        </span>
+      )}
       <StepperRow
         id="yield"
         label="Yield"
@@ -326,6 +340,10 @@ export function LogFlow({ shots, disabled }: { shots: Shot[]; disabled: boolean 
     }
   }
   const form = { current, change, setField, errorFor, target };
+  if (current.step === "pull")
+    return (
+      <PullStep current={current} target={target} save={save} color={bean?.color ?? "#f2a65a"} />
+    );
   if (current.step !== "setup")
     return (
       <div style={{ "--bean": bean?.color ?? "#f2a65a" } as React.CSSProperties}>
@@ -338,8 +356,8 @@ export function LogFlow({ shots, disabled }: { shots: Shot[]; disabled: boolean 
       bean={bean}
       today={today}
       recent={entries.map((e) => e.shot.grind_size)}
-      proceed={() => {
-        if (validate(true)) change({ step: "taste" });
+      proceed={(timer) => {
+        if (validate(true)) change(timer ? startPull(current, Date.now()) : { step: "taste" });
       }}
     >
       <BeanPicker
