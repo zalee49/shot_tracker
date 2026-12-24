@@ -47,7 +47,7 @@ select column_name, is_nullable from information_schema.columns
 where table_schema = 'public' and table_name = 'shots' and column_name = 'rating';
 ```
 
-- **Gate result:** pending. `YES` opens GS1.2. `NO` stops it, and the operator decides again.
+- **Gate result:** `YES`, checked by the operator in the Supabase SQL editor, 2026-12-24. `rating` accepts null, so GS1.2 is open.
 
 ### GS-D3 — Aim for the bean's best shot
 
