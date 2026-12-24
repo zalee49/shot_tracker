@@ -1,20 +1,7 @@
 import { beanColors, beanKey } from "./beanColors";
 import { normalizeText, type Shot } from "./shots";
 
-// Select requires a nonempty value. A normalized bean name can never be whitespace.
-export const ALL_BEANS = " ";
-
-export interface BeanQuery {
-  bean?: string | string[];
-}
-
-/** The bean named once by `?bean=`; missing or repeated gives `undefined`. */
-export function beanFromQuery({ bean }: BeanQuery): string | undefined {
-  return typeof bean === "string" ? bean : undefined;
-}
-
 export function beanQuery(bean: string): string {
-  if (bean === ALL_BEANS) return "";
   return `?bean=${encodeURIComponent(bean)}`;
 }
 

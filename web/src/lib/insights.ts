@@ -1,5 +1,5 @@
 import { roastAgeDays } from "./format";
-import { brewRatio } from "./coaching";
+import { brewRatio, formatRatio } from "./coaching";
 import { parseGrindSize } from "./grind";
 import type { Shot } from "./shots";
 
@@ -103,7 +103,7 @@ export function conclusionText(conclusion: Conclusion): { title: string; detail:
     roastAge: ["Older beans", "Fresher beans"],
   };
   const unit = { ratio: "", time: " s", grind: "", roastAge: " days off roast" }[dimension];
-  const threshold = (dimension === "ratio" ? "1:" : "") + Number(split.toFixed(3)) + unit;
+  const threshold = dimension === "ratio" ? formatRatio(split) : Number(split.toFixed(3)) + unit;
   const describe = (s: Side) => Number(s.average.toFixed(2)) + " over " + s.count + " shots";
   return {
     title: titles[dimension][better === "high" ? 0 : 1] + " have tasted better so far",

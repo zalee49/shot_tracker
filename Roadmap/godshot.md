@@ -525,6 +525,8 @@ export function beanConclusion(shots: Shot[]): Conclusion;
 
 **As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Insights suite passed including the nine-shot ratio example, 6.6 across five vs 5.25 across four, missing data, ties and lopsided samples.
 
+Review fix F1 (2026-12-24): the conclusion could print a ratio with three decimals (1:2.444); it uses the same two-decimal format as everywhere else.
+
 ### GS4.2 — Build the bean page and retire the global target
 
 - **Parallel:** nothing. **Depends on:** GS2.2, GS3.2, GS4.1; GS-D1, GS-D3.
@@ -569,9 +571,14 @@ export function conclusionText(conclusion: Conclusion): { title: string; detail:
 
 **As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Full suite and production build passed using mock settings. Verified the old query redirect, all conclusion kinds, all four axes, linked keyboard and pointer selection, missing dates and scores, recipe reuse and Log navigation. Captured phone and desktop in both themes. Retired target symbols absent.
 
+Review fix F2 (2026-12-24): removed `beanFromQuery`, `ALL_BEANS` and a second copy of the ratio formatter, left over from the old pages.
+Review finding F3 (2026-12-24), open: the `recharts` dependency and the `alert-dialog` and `collapsible` UI files are unused; removing them needs the operator's yes.
+
 ### Phase 4 review
 
-- [ ] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 4 where one is available.
+- [x] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 4 where one is available.
+
+  2026-12-24, Claude Opus 5.6: **B+** as delivered. F1–F2 fixed. F3 (Minor) open: unused `recharts` dependency and two UI files await the operator's yes.
 
 ---
 

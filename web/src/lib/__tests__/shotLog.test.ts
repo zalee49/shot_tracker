@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_BEANS, beanFromQuery, beanQuery, buildShotLog, entriesForBean, findBean } from "../shotLog";
+import { beanQuery, buildShotLog, entriesForBean, findBean } from "../shotLog";
 import type { Shot } from "../shots";
 
 function shot(overrides: Partial<Shot>): Shot {
@@ -100,13 +100,10 @@ describe("finding a bean", () => {
   });
 });
 
-describe("History and Insights bean links", () => {
-  it("round-trips any bean name and ignores a repeated ?bean=", () => {
-    expect(beanQuery(ALL_BEANS)).toBe("");
-    expect(beanFromQuery({ bean: ["A", "B"] })).toBeUndefined();
+describe("History and Beans links", () => {
+  it("round-trips any bean name", () => {
     for (const name of ["__all__", "Kenya & Co", "A+B"]) {
-      const params = new URLSearchParams(beanQuery(name));
-      expect(beanFromQuery(Object.fromEntries(params))).toBe(name);
+      expect(new URLSearchParams(beanQuery(name)).get("bean")).toBe(name);
     }
   });
 });

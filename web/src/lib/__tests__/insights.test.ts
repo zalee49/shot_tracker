@@ -43,6 +43,8 @@ describe("beanConclusion", () => {
       low: { average: 5.25, count: 4 },
     });
     expect(conclusionText(result).title).toMatch(/so far$/);
+    if (result.kind !== "pattern") throw new Error("expected a pattern");
+    expect(conclusionText({ ...result, split: 44 / 18 }).detail).toContain("above 1:2.44 you");
   });
   it("requires six scores and three shots per side", () => {
     expect(beanConclusion([...shots.slice(0, 5), shot({ rating: null })])).toEqual({

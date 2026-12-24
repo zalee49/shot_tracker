@@ -9,6 +9,7 @@ import { ResultStep, type Result } from "./ResultStep";
 import { ScoreReminder } from "./ScoreReminder";
 import { createShot } from "@/actions/shots";
 import { bestShot } from "@/lib/best";
+import { formatRatio } from "@/lib/coaching";
 import { roastAgeLabel, scoreText } from "@/lib/format";
 import { grindStep, stepGrind } from "@/lib/grind";
 import { checkShot, stepRecipeValue, type ShotField } from "@/lib/intake";
@@ -116,7 +117,7 @@ function SetupStep({
       <StepperRow
         id="aim"
         label="Aim for"
-        hint={Number.isFinite(ratio) ? "1:" + Number(ratio.toFixed(2)) + " ratio" : ""}
+        hint={Number.isFinite(ratio) ? formatRatio(ratio) + " ratio" : ""}
         unit="g"
         value={grams}
         change={(aim) => change({ aim })}
