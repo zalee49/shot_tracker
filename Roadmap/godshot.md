@@ -210,9 +210,15 @@ Both functions take one bean's shots; neither filters by bean name. `aimFor` use
 
 **As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Color and ordering tests passed. Captured six views in both sizes and themes. Only deliberate 404 and outage diagnostics appeared. Icon and manifest requests returned 200. Outline contrast against page or card is at least 3.38 to 1.
 
+Review fix F3 (2026-12-24): headings and labels in History, Edit shot and Insights were still in capitals; they use sentence case now.
+Review fix F4 (2026-12-24): the empty-state picture had a dark block on its left edge, left over from the old brown panel; removed.
+Review fix F5 (2026-12-24): the app name and "View in History" links were under 44px tall; both reach 44px now.
+
 ### Phase 1 review
 
-- [ ] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 1 where one is available.
+- [x] `phase-review` by a reviewer the operator chooses, from a model family that built none of Phase 1 where one is available.
+
+  2026-12-24, Claude Opus 5.6: **B** as delivered. F1–F5, all fixed. Nothing open.
 
 ---
 

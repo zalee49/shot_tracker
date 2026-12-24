@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 150" fill="none" stroke="#e7b47e" stroke-width=".85">
   <defs>
-    <linearGradient id="fade">
-      <stop stop-color="#36251e"/>
-      <stop offset="1" stop-color="#36251e" stop-opacity="0"/>
-    </linearGradient>
     <pattern id="rows" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(36)">
       <path d="M0 0V6" opacity=".6"/>
     </pattern>
@@ -24,5 +20,4 @@
   <path fill="#36251e" d="M168 160Q274 102 343 107T510 80V160Z"/>
   <use href="#tree" x="398" y="106"/><use href="#tree" x="406" y="105"/><use href="#tree" x="421" y="102"/>
   <use href="#field"/><use href="#field" y="5"/><use href="#field" y="11"/><use href="#field" y="18"/><use href="#field" y="26"/><use href="#field" y="35"/><use href="#field" y="45"/><use href="#field" y="56"/>
-  <rect width="150" height="150" fill="url(#fade)" stroke="none"/>
 </svg>

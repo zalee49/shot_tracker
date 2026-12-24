@@ -155,14 +155,14 @@ function EditShotForm({ shotId, shot, onSaved }: EditShotFormProps) {
     <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="-mx-4 min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-1">
         <section className="space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <h3 className="text-xs font-semibold text-muted-foreground">
             Bean details
           </h3>
           <BeanDetailInputs fields={draft} setField={setField} errorFor={errorFor} showName />
         </section>
 
         <section className="space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <h3 className="text-xs font-semibold text-muted-foreground">
             Shot recipe
           </h3>
           <div className="space-y-2">
@@ -244,7 +244,7 @@ function EditShotForm({ shotId, shot, onSaved }: EditShotFormProps) {
         </section>
 
         <section className="space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <h3 className="text-xs font-semibold text-muted-foreground">
             Tasting
           </h3>
           <div className="space-y-3">

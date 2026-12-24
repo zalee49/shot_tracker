@@ -74,7 +74,7 @@ export function InsightsView({ entries, beans, initialBean }: InsightsViewProps)
         <div className="flex items-center gap-3 text-xs">
           <Link
             href={`/history${beanQuery(activeBean)}`}
-            className="flex items-center gap-1 font-semibold text-primary hover:underline"
+            className="flex min-h-11 items-center gap-1 font-semibold text-primary hover:underline"
           >
             View in History
             <ArrowRight className="size-3.5" />
@@ -190,7 +190,7 @@ function BeanDetail({
 function StatTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 rounded-xl border border-border bg-card p-2.5 shadow-xs sm:p-3.5">
-      <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="text-[0.65rem] font-semibold text-muted-foreground">
         {label}
       </p>
       <p className="tnum mt-1 text-base font-bold tracking-tight sm:text-xl">

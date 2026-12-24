@@ -48,7 +48,7 @@ export function TrendChart({
     if (!emptyNote) return null;
     return (
       <div className="flex flex-col">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h3 className="text-xs font-semibold text-muted-foreground">
           {title}
         </h3>
         <p className="mt-2 flex min-h-24 flex-1 items-center justify-center rounded-lg border border-dashed border-input px-4 text-center text-xs text-muted-foreground">
@@ -61,7 +61,7 @@ export function TrendChart({
 
   return (
     <div>
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <h3 className="text-xs font-semibold text-muted-foreground">
         {title}
       </h3>
       <ResponsiveContainer width="100%" height={170}>

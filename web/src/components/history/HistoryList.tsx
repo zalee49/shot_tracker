@@ -189,7 +189,7 @@ export function HistoryList({ entries, beans, initialBean }: HistoryListProps) {
             label && (
               <h2
                 key={`heading-${groupIndex}`}
-                className="pt-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground first:pt-0"
+                className="pt-3 text-xs font-semibold text-muted-foreground first:pt-0"
               >
                 {label}
               </h2>

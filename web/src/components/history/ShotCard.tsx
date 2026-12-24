@@ -97,7 +97,7 @@ export function ShotCard({ shot, previousShot, targetRatio }: ShotCardProps) {
         <dl className="tnum mt-3 grid grid-cols-[1fr_1fr_0.85fr_1fr_1.2fr] divide-x rounded-lg bg-muted/50 py-2">
           {metrics.map(([label, value]) => (
             <div key={label} className="min-w-0 px-0.5 text-center">
-              <dt className="text-[0.65rem] font-medium uppercase tracking-wide text-muted-foreground">
+              <dt className="text-[0.65rem] font-medium text-muted-foreground">
                 {label}
               </dt>
               <dd className={cn(
