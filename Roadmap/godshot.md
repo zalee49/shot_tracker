@@ -451,18 +451,18 @@ Medium effort. Four times as many shots on screen, and safe, obvious editing.
 
 **What to build.**
 
-- [ ] In `history.ts`, add `parseHistoryQuery(params: URLSearchParams): HistoryQuery` and `historySearch(query: HistoryQuery): string`, where `HistoryQuery` is `{ bean: string | null; search: string; filters: HistoryFilter[]; sort: HistorySort }`. Filters become "8+ score", "Improved", "With notes" and "Not scored". Sorts become "Newest", "Oldest", "Highest score" and "Lowest score". Drop `targetRatio` from `selectHistory`.
-- [ ] Remove the target-ratio control and its `useTargetRatio`, `TargetRatioPopover` and `ratioFlag` imports from History.
-- [ ] Write changes with `window.history.replaceState`, so typing does not refetch from the database (`docs/app/getting-started/linking-and-navigating.md`).
-- [ ] `ShotRow.tsx`, at least 64px, a link to the shot: colour strip, bean, one line ("18 → 36 g, 9 s, grind .8 (was .77)") and a large score, or a dash with "Not scored". From 768px, notes and days off roast get their own columns.
-- [ ] Sticky group headings with the shot count and best score. "Search and filter" opens the controls, and active filters stay visible as removable chips.
-- [ ] No matches: name the active filters and offer "Clear filters". Hide pending deletes. Delete `ShotCard`.
+- [x] In `history.ts`, add `parseHistoryQuery(params: URLSearchParams): HistoryQuery` and `historySearch(query: HistoryQuery): string`, where `HistoryQuery` is `{ bean: string | null; search: string; filters: HistoryFilter[]; sort: HistorySort }`. Filters become "8+ score", "Improved", "With notes" and "Not scored". Sorts become "Newest", "Oldest", "Highest score" and "Lowest score". Drop `targetRatio` from `selectHistory`.
+- [x] Remove the target-ratio control and its `useTargetRatio`, `TargetRatioPopover` and `ratioFlag` imports from History.
+- [x] Write changes with `window.history.replaceState`, so typing does not refetch from the database (`docs/app/getting-started/linking-and-navigating.md`).
+- [x] `ShotRow.tsx`, at least 64px, a link to the shot: colour strip, bean, one line ("18 → 36 g, 9 s, grind .8 (was .77)") and a large score, or a dash with "Not scored". From 768px, notes and days off roast get their own columns.
+- [x] Sticky group headings with the shot count and best score. "Search and filter" opens the controls, and active filters stay visible as removable chips.
+- [x] No matches: name the active filters and offer "Clear filters". Hide pending deletes. Delete `ShotCard`.
 
 **Tests.** `history.test.ts`: the query survives a round trip, each unknown value is ignored, the new filter works, and group counts are right.
 
 **Acceptance:** A 390×844 screenshot shows at least eight shots. Search, open a shot, go back: search, filters and scroll position are unchanged.
 
-**As built:**
+**As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. History tests passed. Nine complete rows at 390×844 and eight at 1280×800 in both themes. Confirmed search and filter retention via tabs and detail Back, including the original 200 px scroll offset on Back.
 
 ### Phase 3 review
 

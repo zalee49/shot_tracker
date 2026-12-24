@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupHistoryByDate, selectHistory } from "../history";
+import { groupHistoryByDate, selectHistory, parseHistoryQuery, historySearch } from "../history";
 import { buildShotLog } from "../shotLog";
 import { normalizeShot } from "../shots";
 
@@ -7,8 +7,13 @@ const { entries } = buildShotLog([
   normalizeShot({ id: 1, bean_name: "Kenya", rating: 6 })!,
   normalizeShot({ id: 2, bean_name: "Peru", rating: 9, tasting_notes: "Cherry" })!,
   normalizeShot({
-    id: 3, bean_name: "KENYA", rating: 8, grind_size: ".75",
-    dose: 18, yield: 36, tasting_notes: "Cherry jam",
+    id: 3,
+    bean_name: "KENYA",
+    rating: 8,
+    grind_size: ".75",
+    dose: 18,
+    yield: 36,
+    tasting_notes: "Cherry jam",
   })!,
   normalizeShot({ id: 4, bean_name: "Peru", rating: 8 })!,
   normalizeShot({ id: 5, bean_name: "Peru" })!,
@@ -16,7 +21,11 @@ const { entries } = buildShotLog([
 
 function results(options: Partial<Parameters<typeof selectHistory>[1]>) {
   return selectHistory(entries, {
-    bean: null, search: "", filters: [], sort: "Last logged", targetRatio: 2, ...options,
+    bean: null,
+    search: "",
+    filters: [],
+    sort: "Newest",
+    ...options,
   }).map(({ shot }) => shot.id);
 }
 
@@ -32,15 +41,21 @@ describe("history", () => {
     expect(results({ filters: ["Improved", "8+ score"], sort: "Highest score" })).toEqual([3]);
   });
 
-  it("matches the selected target and excludes incomplete recipes", () => {
-    expect(results({ filters: ["On target"] })).toEqual([3]);
-    expect(results({ filters: ["On target"], targetRatio: 3 })).toEqual([]);
+  it("round trips a query, ignoring invalid values independently", () => {
+    const query = parseHistoryQuery(
+      new URLSearchParams("bean=Kenya&q=Cherry&show=Improved&show=With+notes&sort=Lowest+score"),
+    );
+    expect(parseHistoryQuery(new URLSearchParams(historySearch(query)))).toEqual(query);
+    const invalid = parseHistoryQuery(
+      new URLSearchParams("bean=unknown&show=Not+scored&show=bad&sort=no"),
+    );
+    expect(invalid.sort).toBe("Newest");
+    expect(results(invalid)).toEqual([5]);
   });
-
   it("keeps ties newest first, unscored last and the log unchanged", () => {
     expect(results({ sort: "Highest score" })).toEqual([2, 4, 3, 1, 5]);
     expect(results({ sort: "Lowest score" })).toEqual([1, 4, 3, 2, 5]);
-    expect(results({ sort: "Oldest logged" })).toEqual([1, 2, 3, 4, 5]);
+    expect(results({ sort: "Oldest" })).toEqual([1, 2, 3, 4, 5]);
     expect(results({})).toEqual([5, 4, 3, 2, 1]);
   });
 });
@@ -101,7 +116,9 @@ describe("groupHistoryByDate", () => {
   });
 
   it("gives future dates their month", () => {
-    const future = buildShotLog([normalizeShot({ id: 9, bean_name: "Kenya", date: "2027-01-02" })!]);
+    const future = buildShotLog([
+      normalizeShot({ id: 9, bean_name: "Kenya", date: "2027-01-02" })!,
+    ]);
     expect(groups(future.entries, "2026-12-14")).toEqual([["Jan 2027", [9]]]);
   });
 });

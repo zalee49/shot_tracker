@@ -1,30 +1,35 @@
-import { ratioFlag } from "./coaching";
 import { DAY_MS, dayNumber } from "./format";
 import { entriesForBean, type LogEntry } from "./shotLog";
 import { normalizeText } from "./shots";
 
-export const historyFilters = ["8+ score", "Improved", "On target", "With notes"] as const;
+export const historyFilters = ["8+ score", "Improved", "With notes", "Not scored"] as const;
 export type HistoryFilter = (typeof historyFilters)[number];
-export const historySorts = ["Last logged", "Highest score", "Lowest score", "Oldest logged"] as const;
+export const historySorts = ["Newest", "Oldest", "Highest score", "Lowest score"] as const;
 export type HistorySort = (typeof historySorts)[number];
 
-interface HistoryOptions {
+export interface HistoryQuery {
   bean: string | null;
   search: string;
   filters: HistoryFilter[];
   sort: HistorySort;
-  targetRatio: number;
 }
 
 /** Keep each shot paired with its actual predecessor even when that shot is filtered out. */
-export function selectHistory(entries: LogEntry[], options: HistoryOptions) {
-  const { bean, search, filters, sort, targetRatio } = options;
+export function selectHistory(entries: LogEntry[], options: HistoryQuery) {
+  const { bean, search, filters, sort } = options;
   const candidates = bean ? entriesForBean(entries, bean) : entries;
+  const available = candidates.length ? candidates : entries;
   const query = normalizeText(search).toLowerCase();
-  const matches = candidates.filter(({ shot, previousShot }) => {
+  const matches = available.filter(({ shot, previousShot }) => {
     const fields = [
-      shot.bean_name, shot.roaster, shot.origin, shot.tasting_notes,
-      shot.grind_size, shot.grind_direction, shot.roast_level, shot.process_method,
+      shot.bean_name,
+      shot.roaster,
+      shot.origin,
+      shot.tasting_notes,
+      shot.grind_size,
+      shot.grind_direction,
+      shot.roast_level,
+      shot.process_method,
       shot.date ?? "",
     ];
     if (query && !fields.some((value) => value.toLowerCase().includes(query))) return false;
@@ -34,16 +39,20 @@ export function selectHistory(entries: LogEntry[], options: HistoryOptions) {
         case "8+ score":
           return shot.rating !== null && shot.rating >= 8;
         case "Improved":
-          return shot.rating !== null && previousShot?.rating != null && shot.rating > previousShot.rating;
-        case "On target":
-          return ratioFlag(shot.yield, shot.dose, targetRatio)?.status === "on-target";
+          return (
+            shot.rating !== null &&
+            previousShot?.rating != null &&
+            shot.rating > previousShot.rating
+          );
+        case "Not scored":
+          return shot.rating === null;
         case "With notes":
           return Boolean(shot.tasting_notes);
       }
     });
   });
 
-  if (sort === "Oldest logged") matches.reverse();
+  if (sort === "Oldest") matches.reverse();
   if (sort === "Highest score" || sort === "Lowest score") {
     matches.sort(({ shot: a }, { shot: b }) => {
       if (a.rating === null || b.rating === null) {
@@ -91,4 +100,24 @@ export function groupHistoryByDate(entries: LogEntry[], today: string | null): H
     else groups.push({ label, entries: [entry] });
   }
   return groups;
+}
+
+export function parseHistoryQuery(params: URLSearchParams): HistoryQuery {
+  const filters = params
+    .getAll("show")
+    .filter((value): value is HistoryFilter => historyFilters.some((f) => f === value));
+  return {
+    bean: params.get("bean") || null,
+    search: params.get("q") ?? "",
+    filters: [...new Set(filters)],
+    sort: historySorts.find((sort) => sort === params.get("sort")) ?? "Newest",
+  };
+}
+export function historySearch(query: HistoryQuery) {
+  const params = new URLSearchParams();
+  if (query.bean) params.set("bean", query.bean);
+  if (query.search) params.set("q", query.search);
+  for (const filter of query.filters) params.append("show", filter);
+  if (query.sort !== "Newest") params.set("sort", query.sort);
+  return params.size ? "?" + params : "";
 }

@@ -1,212 +1,165 @@
 "use client";
+import { useContext } from "react";
+import { TabState } from "../nav/TabState";
 
-import { useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowRight, Search, X } from "lucide-react";
-import { TargetRatioPopover } from "@/components/TargetRatioPopover";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
+import { blankColor } from "@/lib/beanColors";
 import {
   groupHistoryByDate,
   historyFilters,
+  historySearch,
   historySorts,
+  parseHistoryQuery,
   selectHistory,
+  type HistoryQuery,
   type HistoryFilter,
   type HistorySort,
 } from "@/lib/history";
-import { formatRatio } from "@/lib/coaching";
-import { ALL_BEANS, beanQuery, findBean, type Bean, type LogEntry } from "@/lib/shotLog";
-import { useTargetRatio } from "@/lib/useTargetRatio";
+import { usePendingDeletes } from "@/lib/pendingDeletes";
+import { buildShotLog, findBean } from "@/lib/shotLog";
+import type { Shot } from "@/lib/shots";
 import { useToday } from "@/lib/useToday";
-import {usePendingDeletes} from "@/lib/pendingDeletes";
-import { ShotCard } from "./ShotCard";
+import { Input } from "../ui/input";
+import { ShotRow } from "./ShotRow";
+import { restoreList } from "./historyReturn";
 
-interface HistoryListProps {
-  entries: LogEntry[];
-  beans: Bean[];
-  /** The bean from `?bean=`; one that matches no saved bean shows all beans. */
-  initialBean?: string;
-}
-
-export function HistoryList({ entries, beans, initialBean }: HistoryListProps) {
-  const pending=usePendingDeletes();
-  const router = useRouter();
+export function HistoryList({ shots }: { shots: Shot[] }) {
+  const pending = usePendingDeletes();
+  const { entries, beans } = buildShotLog(shots.filter((s) => !pending.has(s.id ?? -1)));
   const today = useToday();
-  const searchInput = useRef<HTMLInputElement>(null);
-  const [search, setSearch] = useState("");
-  const [beanFilter, setBeanFilter] = useState(initialBean ?? ALL_BEANS);
-  // A link to /history from /history keeps this component mounted, so follow `?bean=` when it changes.
-  const [urlBean, setUrlBean] = useState(initialBean);
-  if (initialBean !== urlBean) {
-    setUrlBean(initialBean);
-    setBeanFilter(initialBean ?? ALL_BEANS);
+  const params = useSearchParams();
+  const { setHistoryPath } = useContext(TabState);
+  useEffect(() => {
+    setHistoryPath("/history" + (params.size ? "?" + params : ""));
+  }, [params, setHistoryPath]);
+  const [open, toggle] = useState(false);
+  const [query, setQuery] = useState(() => parseHistoryQuery(new URLSearchParams(params)));
+  const { search, filters, sort } = query;
+  const bean = findBean(beans, query.bean ?? "")?.name ?? null;
+  const filtered = selectHistory(entries, { ...query, bean });
+  const groups =
+    sort === "Newest" || sort === "Oldest"
+      ? groupHistoryByDate(filtered, today)
+      : [{ label: sort, entries: filtered }];
+  useEffect(() => {
+    if (today) {
+      const frame = requestAnimationFrame(restoreList);
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [today]);
+  function update(patch: Partial<HistoryQuery>) {
+    const next = { ...query, bean, ...patch };
+    setQuery(next);
+    const path = "/history" + historySearch(next);
+    window.history.replaceState(null, "", path);
   }
-  const [targetRatio] = useTargetRatio();
-  const activeBeanFilter = useMemo(() => {
-    if (beanFilter === ALL_BEANS) return ALL_BEANS;
-    return findBean(beans, beanFilter)?.name ?? ALL_BEANS;
-  }, [beans, beanFilter]);
-
-  const [filters, setFilters] = useState<HistoryFilter[]>([]);
-  const [sort, setSort] = useState<HistorySort>("Last logged");
-  const filteredEntries = useMemo(
-    () => selectHistory(entries.filter(e=>!pending.has(e.shot.id??-1)), {
-      bean: activeBeanFilter === ALL_BEANS ? null : activeBeanFilter,
-      search, filters, sort, targetRatio,
-    }),
-    [pending,entries, activeBeanFilter, search, filters, sort, targetRatio],
-  );
-  const groups = useMemo(
-    () => sort === "Last logged" || sort === "Oldest logged"
-      ? groupHistoryByDate(filteredEntries, today)
-      : [{ label: null, entries: filteredEntries }],
-    [filteredEntries, sort, today],
-  );
-  const scores = filteredEntries.flatMap(({ shot }) => shot.rating === null ? [] : [shot.rating]);
-  const average = scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : null;
-
-  function chooseBean(bean: string) {
-    setBeanFilter(bean);
-    router.replace(`/history${beanQuery(bean)}`, { scroll: false });
+  function filter(f: HistoryFilter) {
+    update({ filters: filters.includes(f) ? filters.filter((x) => x !== f) : [...filters, f] });
   }
-
-  function clearSearch() {
-    setSearch("");
-    searchInput.current?.focus();
-  }
-
-  function reset() {
-    setSearch("");
-    chooseBean(ALL_BEANS);
-    setFilters([]);
-    setSort("Last logged");
-  }
-
+  const chips = [
+    ...(search ? [{ label: "“" + search + "”", remove: () => update({ search: "" }) }] : []),
+    ...(bean ? [{ label: bean, remove: () => update({ bean: null }) }] : []),
+    ...filters.map((f) => ({ label: f, remove: () => filter(f) })),
+    ...(sort !== "Newest" ? [{ label: sort, remove: () => update({ sort: "Newest" }) }] : []),
+  ];
   return (
-    <div>
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-[1fr_12rem_10rem]">
-        <div className="relative col-span-2 md:col-span-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+    <>
+      <div className="flex items-center justify-between">
+        <h1 className="page-title text-[34px]">History</h1>
+        <button className="font-semibold" aria-expanded={open} onClick={() => toggle(!open)}>
+          Search and filter
+        </button>
+      </div>
+      {open && (
+        <div className="my-3 grid grid-cols-2 gap-2">
           <Input
-            ref={searchInput}
+            type="search"
+            className="col-span-2 bg-card"
+            aria-label="Search shots"
+            placeholder="Bean, notes, grind or date"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search beans, notes, grind, origin…"
-            className="h-11 bg-card pl-9 pr-10"
-            aria-label="Search history"
+            onChange={(e) => update({ search: e.target.value })}
           />
-          {search && (
+          <select
+            className="rounded-xl border border-input bg-card px-2"
+            aria-label="Bean"
+            value={bean ?? ""}
+            onChange={(e) => update({ bean: e.target.value || null })}
+          >
+            <option value="">All beans</option>
+            {beans.map((b) => (
+              <option key={b.name}>{b.name}</option>
+            ))}
+          </select>
+          <select
+            className="rounded-xl border border-input bg-card px-2"
+            aria-label="Sort"
+            value={sort}
+            onChange={(e) => update({ sort: e.target.value as HistorySort })}
+          >
+            {historySorts.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+          {historyFilters.map((f) => (
             <button
-              type="button"
-              onClick={clearSearch}
-              className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
-              aria-label="Clear search"
+              key={f}
+              className="rounded-full border border-input bg-card aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              aria-pressed={filters.includes(f)}
+              onClick={() => filter(f)}
             >
-              <X className="size-4" />
+              {f}
             </button>
-          )}
-        </div>
-        <Select value={activeBeanFilter} onValueChange={chooseBean}>
-          <SelectTrigger
-            className="w-full bg-card data-[size=default]:h-11"
-            aria-label="Filter by bean"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_BEANS}>All beans</SelectItem>
-            {beans.map((bean) => (
-              <SelectItem key={bean.name} value={bean.name}>
-                {bean.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={sort} onValueChange={(value) => setSort(value as HistorySort)}>
-          <SelectTrigger className="w-full bg-card data-[size=default]:h-11" aria-label="Sort shots">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {historySorts.map((option) => (
-              <SelectItem key={option} value={option}>{option}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        {historyFilters.map((filter) => (
-          <button
-            key={filter}
-            type="button"
-            aria-pressed={filters.includes(filter)}
-            onClick={() => setFilters((current) => current.includes(filter)
-              ? current.filter((value) => value !== filter)
-              : [...current, filter])}
-            className="rounded-full border bg-card px-2.5 py-2 text-xs font-medium hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-          >
-            {filter}
-          </button>
-        ))}
-        {(search || filters.length > 0 || activeBeanFilter !== ALL_BEANS || sort !== "Last logged") && (
-          <button type="button" onClick={reset} className="px-2 py-2 text-xs font-semibold text-primary hover:underline">
-            Reset
-          </button>
-        )}
-      </div>
-
-      <div className="tnum my-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <p role="status">
-          {filteredEntries.length} of {entries.length} shots
-          {average !== null && ` · Avg ${average.toFixed(1)}/10 (${scores.length} scored)`}
-        </p>
-        <div className="flex items-center gap-3">
-          {activeBeanFilter !== ALL_BEANS && (
-            <Link
-              href={`/insights${beanQuery(activeBeanFilter)}`}
-              className="flex items-center gap-1 font-semibold text-primary hover:underline"
-            >
-              View Insights
-              <ArrowRight className="size-3.5" />
-            </Link>
-          )}
-          <TargetRatioPopover triggerLabel={`Target ${formatRatio(targetRatio)}`} />
-        </div>
-      </div>
-
-      {filteredEntries.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-input bg-card px-4 py-10 text-center text-sm text-muted-foreground">
-          No shots match those filters.
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {groups.flatMap(({ label, entries: groupEntries }, groupIndex) => [
-            label && (
-              <h2
-                key={`heading-${groupIndex}`}
-                className="pt-3 text-xs font-semibold text-muted-foreground first:pt-0"
-              >
-                {label}
-              </h2>
-            ),
-            ...groupEntries.map(({ shot, previousShot }, index) => (
-              <ShotCard
-                key={shot.id ?? `row-${groupIndex}-${index}`}
-                shot={shot}
-                previousShot={previousShot}
-                targetRatio={targetRatio}
-              />
-            )),
-          ])}
+          ))}
         </div>
       )}
-    </div>
+      {chips.length > 0 && (
+        <div className="flex flex-wrap gap-2 py-2">
+          {chips.map(({ label, remove }, i) => (
+            <button
+              key={i}
+              className="max-w-full truncate rounded-full bg-primary px-3 text-primary-foreground"
+              onClick={remove}
+            >
+              {label} ×
+            </button>
+          ))}
+        </div>
+      )}
+      {!filtered.length ? (
+        <div className="mt-5 rounded-xl bg-card p-5">
+          <p>No shots match {chips.map((c) => c.label).join(", ") || "this view"}.</p>
+          <button
+            className="underline"
+            onClick={() => update(parseHistoryQuery(new URLSearchParams()))}
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        groups.map(({ label, entries }, i) => {
+          const best = Math.max(...entries.map((e) => e.shot.rating ?? 0));
+          return (
+            <section key={i} className="-mx-5 md:mx-0">
+              <h2 className="sticky top-0 z-10 flex justify-between bg-background px-5 pt-4 pb-2 text-[15px] font-semibold md:top-16">
+                {label}
+                <span className="font-normal text-muted-foreground">
+                  {entries.length} {entries.length === 1 ? "shot" : "shots"}
+                  {best ? ", best " + best : ""}
+                </span>
+              </h2>
+              {entries.map((entry, index) => (
+                <ShotRow
+                  key={entry.shot.id ?? "missing" + index}
+                  {...entry}
+                  color={findBean(beans, entry.shot.bean_name)?.color ?? blankColor}
+                />
+              ))}
+            </section>
+          );
+        })
+      )}
+    </>
   );
 }

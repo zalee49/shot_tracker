@@ -1,4 +1,6 @@
 "use client";
+import { useContext } from "react";
+import { TabState } from "./TabState";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -6,6 +8,7 @@ import { NAV_ITEMS } from "./NavLinks";
 import { cn } from "@/lib/utils";
 
 export function BottomNav() {
+  const { historyPath } = useContext(TabState);
   const pathname = usePathname();
   return (
     <nav
@@ -14,11 +17,12 @@ export function BottomNav() {
     >
       <div className="mx-auto flex max-w-2xl">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href;
+          const active =
+            pathname === href || (href === "/history" && pathname.startsWith("/history/"));
           return (
             <Link
               key={href}
-              href={href}
+              href={href === "/history" ? historyPath : href}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-medium transition-colors",
