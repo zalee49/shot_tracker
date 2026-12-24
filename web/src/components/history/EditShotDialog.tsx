@@ -28,7 +28,7 @@ import {
   invalidProps,
   type ErrorFor,
   type SetField,
-} from "@/components/log/LogShotForm";
+} from "@/components/shot/fields";
 import { ScorePicker } from "@/components/log/ScorePicker";
 import { updateShot } from "@/actions/shots";
 import { RECIPE_LIMITS } from "@/lib/constants";

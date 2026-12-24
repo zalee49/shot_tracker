@@ -325,21 +325,21 @@ export function aimFor(shots: Shot[], dose: number): Aim;
 
 **What to build.**
 
-- [ ] Move the shared field parts to `web/src/components/shot/fields.tsx` and update both users.
-- [ ] `LogFlow.tsx` replaces `LogShotForm` and renders one component per `LogStep`. Until GS2.3, Set up's main button is "Log without the timer" and moves straight to Taste (no timer yet); GS2.3 adds Start shot above it. At `pull` it shows Taste until GS2.3 lands. The Back button or gesture returns from Taste to Set up.
-- [ ] `StepperRow.tsx`: label, helper line, −, a tappable number, +. Holding a button repeats, faster after one second.
-- [ ] `BeanPicker.tsx` in `components/beans/`: a full-height sheet on phones and a popover from 768px. Each bean shows its colour, last used date, best score and days off roast. New bean comes first.
-- [ ] Set up: bean header; last shot line; a best-shot card ("8/10 at 48 g in 28 s, from 9 scored shots") with "Use that recipe"; rows for grind, dose and aim. Changing dose rescales an aim the operator has not touched (`aim: ""` means untouched, so the shown aim follows dose × ratio). Shot date, temperature and bean details sit under "More". The card is hidden when the last shot is the best one.
-- [ ] A new bean starts with no grind, roast level or process, which are chosen by tapping, and with 18 g, 93 °C and a 1:2 aim.
-- [ ] Taste: yield and time start blank with the aim as a hint; "Use 48 g" fills yield in one tap; then score, tasting chips and a note. Log shot is the main button, labelled "Log without a score" until a score is picked. That replaces the mockup's separate "Score it later".
-- [ ] Failed checks show every message beside its field, open the step holding the first one, and focus it. After saving, the session clears, the saved bean stays selected, the date returns to today, and a toast shows (GS2.4 replaces it).
-- [ ] Delete `LogShotForm`, `LastShotBanner`, `RatioCoach` and `ShotTimer`.
+- [x] Move the shared field parts to `web/src/components/shot/fields.tsx` and update both users.
+- [x] `LogFlow.tsx` replaces `LogShotForm` and renders one component per `LogStep`. Until GS2.3, Set up's main button is "Log without the timer" and moves straight to Taste (no timer yet); GS2.3 adds Start shot above it. At `pull` it shows Taste until GS2.3 lands. The Back button or gesture returns from Taste to Set up.
+- [x] `StepperRow.tsx`: label, helper line, −, a tappable number, +. Holding a button repeats, faster after one second.
+- [x] `BeanPicker.tsx` in `components/beans/`: a full-height sheet on phones and a popover from 768px. Each bean shows its colour, last used date, best score and days off roast. New bean comes first.
+- [x] Set up: bean header; last shot line; a best-shot card ("8/10 at 48 g in 28 s, from 9 scored shots") with "Use that recipe"; rows for grind, dose and aim. Changing dose rescales an aim the operator has not touched (`aim: ""` means untouched, so the shown aim follows dose × ratio). Shot date, temperature and bean details sit under "More". The card is hidden when the last shot is the best one.
+- [x] A new bean starts with no grind, roast level or process, which are chosen by tapping, and with 18 g, 93 °C and a 1:2 aim.
+- [x] Taste: yield and time start blank with the aim as a hint; "Use 48 g" fills yield in one tap; then score, tasting chips and a note. Log shot is the main button, labelled "Log without a score" until a score is picked. That replaces the mockup's separate "Score it later".
+- [x] Failed checks show every message beside its field, open the step holding the first one, and focus it. After saving, the session clears, the saved bean stays selected, the date returns to today, and a toast shows (GS2.4 replaces it).
+- [x] Delete `LogShotForm`, `LastShotBanner`, `RatioCoach` and `ShotTimer`.
 
 **Tests.** Pure rules (when aim rescales, the best-card condition, session from `?from=`) go in `logSession.ts` with unit tests. Manual on the practice database: tab switch and reload mid-shot, new bean, backdated shot, two errors at once, `?from=` followed by a reload, and database down.
 
 **Acceptance:** An untouched form cannot be saved. A half-filled shot survives a tab switch and a reload. Set up fits a 390×844 screen without scrolling, with "More" closed.
 
-**As built:**
+**As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Session tests and both viewport/theme pairs passed. Verified two errors, tab and reload recovery, Back, a new backdated bean, one-shot recipe link and disabled outage save. Closed setup fit 390×844.
 
 ### GS2.3 — Fill the screen like a cup during the pull
 

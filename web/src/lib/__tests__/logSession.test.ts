@@ -41,3 +41,40 @@ it("keeps elapsed time across reload and detects clock jumps", () => {
     draft: { brew_time: "" },
   });
 });
+
+import { sessionAim, setupFor } from "../logSession";
+import { normalizeShot } from "../shots";
+it("uses the requested recipe without copying results, and scales only untouched aims", () => {
+  const best = normalizeShot({
+    id: 1,
+    bean_name: "A",
+    dose: 18,
+    yield: 45,
+    brew_time: 30,
+    rating: 9,
+    grind_size: ".7",
+  })!;
+  const latest = { ...best, id: 2, rating: 7, roaster: "Current" };
+  const bean = { latestShot: latest, name: "A", color: "red" };
+  const session = setupFor(bean, best);
+  expect(session.draft).toMatchObject({
+    yield: "",
+    brew_time: "",
+    rating: null,
+    roaster: "Current",
+    grind_size: ".7",
+  });
+  session.draft.dose = "20";
+  expect(sessionAim(session, [latest, best])).toMatchObject({ grams: "45", showBest: true });
+  expect(sessionAim({ ...session, aim: "" }, [best])).toMatchObject({
+    grams: "50",
+    showBest: false,
+  });
+  expect(setupFor(null).draft).toMatchObject({
+    dose: "18",
+    temperature: "93",
+    grind_size: "",
+    roast_level: "",
+    process_method: "",
+  });
+});

@@ -1,3 +1,7 @@
+import { startDraft, draftFromShot } from "./intake";
+import type { Bean } from "./shotLog";
+import type { Shot } from "./shots";
+import { aimFor } from "./best";
 import type { ShotDraft } from "./intake";
 import { z } from "zod";
 import { ADJUSTMENT_OPTIONS } from "./constants";
@@ -88,5 +92,43 @@ export function cancelPull(session: LogSession): LogSession {
     timerStartedAt: null,
     overran: false,
     draft: { ...session.draft, brew_time: "" },
+  };
+}
+
+export function setupFor(bean: Bean | null, template?: Shot): LogSession {
+  const last = bean?.latestShot ?? null;
+  const draft = startDraft(last, last);
+  if (!last) {
+    draft.roast_level = "";
+    draft.process_method = "";
+  }
+  if (template) {
+    const recipe = draftFromShot(template);
+    if (!last) Object.assign(draft, recipe, { rating: null, tasting_notes: "", adjustments: [] });
+    draft.dose = recipe.dose;
+    draft.temperature = recipe.temperature;
+    draft.grind_size = recipe.grind_size;
+  }
+  draft.yield = "";
+  draft.brew_time = "";
+  return {
+    version: 1,
+    savedAt: 0,
+    step: "setup",
+    beanName: bean?.name ?? null,
+    draft,
+    aim: template?.yield?.toString() ?? "",
+    shotDate: null,
+    timerStartedAt: null,
+    overran: false,
+  };
+}
+
+export function sessionAim(session: LogSession, shots: Shot[]) {
+  const target = aimFor(shots, Number(session.draft.dose) || 18);
+  return {
+    ...target,
+    grams: session.aim || String(target.yield),
+    showBest: !!target.best && target.best.shot !== shots[0],
   };
 }

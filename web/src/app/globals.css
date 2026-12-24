@@ -132,3 +132,34 @@ summary {
 .bean-panel {
   background: #17191c;
 }
+
+.bean-head {
+  margin: calc(-1.25rem - env(safe-area-inset-top)) -1.25rem 1rem;
+  padding: calc(1.5rem + env(safe-area-inset-top)) 1.25rem 1.125rem;
+  color: #17191c;
+}
+@media (min-width: 768px) {
+  .bean-head {
+    margin: 0 0 1rem;
+    border-radius: 1rem;
+    padding: 1.5rem;
+  }
+}
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 60px;
+  border-radius: 32px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 650;
+  font-size: 18px;
+}
+.action:disabled {
+  opacity: 0.55;
+}
+.bean-head {
+  background: var(--bean, #f2a65a);
+}
