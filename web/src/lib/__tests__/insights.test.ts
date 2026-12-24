@@ -78,14 +78,23 @@ describe("beanInsights", () => {
     ["dose", { dose: null, rating: 8 }, { averageScore: 7, averageRatio: 2 }, [1, 2, 2, 2], 1],
     ["usable dose", { dose: 0, rating: 8 }, { averageScore: 7, averageRatio: 2 }, [1, 2, 2, 2], 1],
     ["brew time", { brew_time: null }, { averageScore: 6, averageRatio: 2 }, [2, 1, 2, 2], 2],
-    ["readable grind", { grind_size: "coarse" }, { averageScore: 6, averageRatio: 2 }, [2, 2, 2, 1], 2],
-  ])("leaves a shot without a %s out of that average or chart only", (_, missing, averages, counts, scatter) => {
-    const insights = beanInsights([shot({ id: 2, ...missing }), shot({})]);
-    const { ratio, brewTime, score, grind } = insights.trends;
-    expect(insights).toMatchObject({ shotCount: 2, ...averages });
-    expect([ratio, brewTime, score, grind].map((points) => points.length)).toEqual(counts);
-    expect(insights.ratioVsScore).toHaveLength(scatter);
-  });
+    [
+      "readable grind",
+      { grind_size: "coarse" },
+      { averageScore: 6, averageRatio: 2 },
+      [2, 2, 2, 1],
+      2,
+    ],
+  ])(
+    "leaves a shot without a %s out of that average or chart only",
+    (_, missing, averages, counts, scatter) => {
+      const insights = beanInsights([shot({ id: 2, ...missing }), shot({})]);
+      const { ratio, brewTime, score, grind } = insights.trends;
+      expect(insights).toMatchObject({ shotCount: 2, ...averages });
+      expect([ratio, brewTime, score, grind].map((points) => points.length)).toEqual(counts);
+      expect(insights.ratioVsScore).toHaveLength(scatter);
+    },
+  );
 
   it("has trends when only one metric can be charted", () => {
     const onlyGrind = shot({ dose: null, brew_time: null, rating: null });
@@ -114,7 +123,11 @@ describe("order", () => {
 
   it("compares the latest dated shot to the most recent earlier high score", () => {
     const insights = beanInsights([
-      latest, evening, shot({ id: 11, date: null, rating: 10 }), backdated, morning,
+      latest,
+      evening,
+      shot({ id: 11, date: null, rating: 10 }),
+      backdated,
+      morning,
     ]);
     expect(insights.latest).toBe(latest);
     expect(insights.bestEarlier).toBe(evening);
@@ -174,8 +187,15 @@ describe("chart point context", () => {
     ];
     const { trends, ratioVsScore } = beanInsights(shots);
     expect(trends.ratio.map((point) => point.context?.grindSize)).toEqual(["10", "11", "12"]);
-    expect(trends.score[2]).toMatchObject({ rolling: 6, context: { tastingNotes: "sweet, juicy" } });
-    expect(ratioVsScore.map((point) => point.context?.tastingNotes)).toEqual(["sweet, juicy", "", "sour"]);
+    expect(trends.score[2]).toMatchObject({
+      rolling: 6,
+      context: { tastingNotes: "sweet, juicy" },
+    });
+    expect(ratioVsScore.map((point) => point.context?.tastingNotes)).toEqual([
+      "sweet, juicy",
+      "",
+      "sour",
+    ]);
   });
 
   it("passes missing recipe values through as null or blank", () => {
@@ -188,5 +208,51 @@ describe("chart point context", () => {
         context: { dose: null, yield: null, brewTime: null, grindSize: "", tastingNotes: "" },
       },
     ]);
+  });
+});
+
+import { beanConclusion, dimensionPoints, conclusionText } from "../insights";
+
+describe("beanConclusion", () => {
+  const ratios = [2.22, 2.33, 2.33, 2, 2.46, 2.67, 2.44, 2.5, 2.5];
+  const shots = ratios.map((value, i) =>
+    shot({ dose: 1, yield: value, rating: [5, 7, 6, 3, 6, 8, 6, 7, 6][i] }),
+  );
+  it("uses the strongest balanced split and keeps ratio on a tie", () => {
+    const result = beanConclusion(shots.map((s) => ({ ...s, grind_size: String(s.yield) })));
+    expect(result).toEqual({
+      kind: "pattern",
+      dimension: "ratio",
+      better: "high",
+      split: 2.44,
+      high: { average: 6.6, count: 5 },
+      low: { average: 5.25, count: 4 },
+    });
+    expect(conclusionText(result).title).toMatch(/so far$/);
+  });
+  it("requires six scores and three shots per side", () => {
+    expect(beanConclusion([...shots.slice(0, 5), shot({ rating: null })])).toEqual({
+      kind: "too-few",
+      needed: 1,
+    });
+    expect(beanConclusion(shots.map((s, i) => ({ ...s, yield: i < 2 ? 20 : 30 })))).toEqual({
+      kind: "no-pattern",
+      scoredCount: 9,
+    });
+  });
+  it("excludes missing values only from the relevant dimension", () => {
+    const partial = [
+      shot({ roast_date: "2026-07-01", date: null }),
+      shot({ brew_time: null, grind_size: "", dose: null }),
+      shot({ rating: null }),
+    ];
+    expect(dimensionPoints(partial, "roastAge")).toHaveLength(0);
+    for (const d of ["grind", "time", "ratio"] as const)
+      expect(dimensionPoints(partial, d)).toHaveLength(1);
+  });
+  it("uses an even median and accepts a lower side advantage", () => {
+    expect(
+      beanConclusion([1, 2, 3, 4, 5, 6].map((n) => shot({ brew_time: n, rating: 10 - n }))),
+    ).toMatchObject({ dimension: "time", better: "low", split: 3.5 });
   });
 });

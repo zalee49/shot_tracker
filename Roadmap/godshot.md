@@ -488,7 +488,7 @@ Medium effort. Replaces four charts with one conclusion and the evidence for it.
 
 **What to build.**
 
-- [ ] Add to `insights.ts`:
+- [x] Add to `insights.ts`:
 
 ```ts
 export type Dimension = "ratio" | "time" | "grind" | "roastAge";
@@ -504,14 +504,14 @@ export type Conclusion =
 export function beanConclusion(shots: Shot[]): Conclusion;
 ```
 
-- [ ] Rule: with fewer than 6 scored shots, `too-few`. Otherwise a dimension uses only the shots that have both a score and its value; split it at its median (average of the two middle values when even; at or above the median is high; that median is `split`) and skip it if either side has fewer than 3 shots. Roast age is `roastAgeDays(shot.roast_date, shot.date)`, as `ShotCard` computes it, so a shot missing either date is left out. Report the dimension with the widest gap in average score if that gap is at least 0.75; on a tie, use the order above. These thresholds are judgement calls, not measured.
-- [ ] `conclusionText(conclusion): { title: string; detail: string }`. Every pattern title ends "so far", and the detail gives both averages and counts. Grind says "higher grind numbers", because the direction depends on the grinder.
+- [x] Rule: with fewer than 6 scored shots, `too-few`. Otherwise a dimension uses only the shots that have both a score and its value; split it at its median (average of the two middle values when even; at or above the median is high; that median is `split`) and skip it if either side has fewer than 3 shots. Roast age is `roastAgeDays(shot.roast_date, shot.date)`, as `ShotCard` computes it, so a shot missing either date is left out. Report the dimension with the widest gap in average score if that gap is at least 0.75; on a tie, use the order above. These thresholds are judgement calls, not measured.
+- [x] `conclusionText(conclusion): { title: string; detail: string }`. Every pattern title ends "so far", and the detail gives both averages and counts. Grind says "higher grind numbers", because the direction depends on the grinder.
 
 **Tests.** `insights.test.ts`: every kind; a lopsided split; missing values; and nine shots with ratios `2.22 2.33 2.33 2 2.46 2.67 2.44 2.5 2.5` and scores `5 7 6 3 6 8 6 7 6`, which must give ratio, high better, 6.6 over 5 against 5.25 over 4.
 
 **Acceptance:** The focused test file passes.
 
-**As built:**
+**As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Insights suite passed including the nine-shot ratio example, 6.6 across five vs 5.25 across four, missing data, ties and lopsided samples.
 
 ### GS4.2 — Build the bean page and retire the global target
 
