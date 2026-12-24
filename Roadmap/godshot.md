@@ -114,6 +114,9 @@ Medium effort. Stops made-up scores at once, and gives every later screen its co
 
 **As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Exercised all pages, create, edit, delete, each mode and restart. Loopback requests confirmed. Next refreshed its generated guidance.
 
+Review fix F1 (2026-12-24): an app listening on every address went unnoticed on port 3100 or 4999; the script now tests each port by connecting to it.
+Review fix F2 (2026-12-24): a lock file left by a crash blocked every later start; only a lock held by a live process counts now.
+
 ### GS1.2 [boundary] — Save only what was entered, and find each bean's best shot
 
 - **Parallel:** nothing. **Depends on:** GS1.1; GS-D2 gate result `YES`; GS-D3, GS-D5.

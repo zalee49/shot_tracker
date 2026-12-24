@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { connect } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 
 const host = "127.0.0.1";
@@ -81,23 +82,44 @@ function busy(name) {
   console.error(name + " is in use.");
   process.exitCode = 1;
 }
-const probe = createServer();
-probe.on("error", () => busy("Port 3100"));
-server.on("error", () => busy("Port 4999"));
-probe.listen(3100, host, () => probe.close(() => {
-  if (existsSync(".next/dev/lock")) return busy("Next.js dev lock");
-  server.listen(4999, host, () => {
-    console.log("Practice database: nothing here reaches Supabase.");
-    const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", "3100", "-H", host], {
-      stdio: "inherit",
-      env: { ...process.env, SUPABASE_URL: "http://127.0.0.1:4999", SUPABASE_KEY: "mock" },
-    });
-    for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"]) {
-      process.once(signal, () => child.kill("SIGTERM"));
-    }
-    child.on("exit", (code) => {
-      server.close();
-      process.exitCode = code ?? 0;
-    });
+
+/** Try to connect: binding one address succeeds even while another app listens on all of them. */
+function portTaken(port) {
+  const attempts = [host, "::1"].map((address) => new Promise((resolve) => {
+    const socket = connect({ port, host: address });
+    socket.once("connect", () => { socket.destroy(); resolve(true); });
+    socket.once("error", () => resolve(false));
+  }));
+  return Promise.all(attempts).then((results) => results.includes(true));
+}
+
+/** A crash leaves the lock file behind, so only a live process counts. */
+function nextIsRunning() {
+  try {
+    process.kill(JSON.parse(readFileSync(".next/dev/lock", "utf8")).pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === "EPERM";
+  }
+}
+
+function start() {
+  console.log("Practice database: nothing here reaches Supabase.");
+  const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", "3100", "-H", host], {
+    stdio: "inherit",
+    env: { ...process.env, SUPABASE_URL: "http://127.0.0.1:4999", SUPABASE_KEY: "mock" },
   });
-}));
+  for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"]) {
+    process.once(signal, () => child.kill("SIGTERM"));
+  }
+  child.on("exit", (code) => {
+    server.close();
+    process.exitCode = code ?? 0;
+  });
+}
+
+server.on("error", () => busy("Port 4999"));
+if (await portTaken(3100)) busy("Port 3100");
+else if (await portTaken(4999)) busy("Port 4999");
+else if (nextIsRunning()) busy("Next.js dev lock");
+else server.listen(4999, host, start);
