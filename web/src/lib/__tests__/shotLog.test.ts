@@ -110,3 +110,8 @@ describe("History and Insights bean links", () => {
     }
   });
 });
+
+it("sorts dated shots ahead of higher backdated and undated ids", () => {
+  const log = buildShotLog([kenyaNew, {...kenyaOld,date:"2026-12-20"}, {...kenyaMiddle,date:"2026-12-01"}]);
+  expect(log.entries.map(e=>e.shot.id)).toEqual([1,3,10]);
+});

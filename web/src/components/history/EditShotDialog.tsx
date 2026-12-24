@@ -251,7 +251,7 @@ function EditShotForm({ shotId, shot, onSaved }: EditShotFormProps) {
             <div className="flex items-baseline justify-between">
               <Label id="score-label">Score</Label>
               <span className="tnum rounded-lg bg-accent px-3 py-1 text-lg font-semibold text-primary">
-                {draft.rating}/10
+                {draft.rating === null ? "Not scored" : `${draft.rating}/10`}
               </span>
             </div>
             <ScorePicker

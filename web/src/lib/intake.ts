@@ -27,7 +27,7 @@ export interface ShotDraft {
   temperature: string;
   grind_size: string;
   adjustments: string[];
-  rating: number;
+  rating: number | null;
   tasting_notes: string;
 }
 
@@ -35,7 +35,7 @@ export type ShotField = keyof ShotDraft | "date";
 
 export type CheckedShot =
   | { ok: true; row: NewShotRow }
-  | { ok: false; error: string; field?: ShotField };
+  | { ok: false; error: string; field?: ShotField; issues: { field?: ShotField; message: string }[] };
 
 type RecipeField = "dose" | "yield" | "brew_time" | "temperature";
 
@@ -45,7 +45,7 @@ const DEFAULT_RECIPE: Record<RecipeField, number> = {
   brew_time: 28,
   temperature: 93,
 };
-const DEFAULT_SCORE = 6;
+
 
 const INVALID_FIELDS = "Some fields are invalid. Check the form and try again.";
 
@@ -67,7 +67,7 @@ function prefillNumber(field: RecipeField, lastShot: Shot | null): string {
 function storedNumber(field: RecipeField, shot: Shot | null): string {
   const { min, max } = RECIPE_LIMITS[field];
   const value =
-    coerceNumber(shot?.[field], { minimum: min, maximum: max }) ?? DEFAULT_RECIPE[field];
+    coerceNumber(shot?.[field], { minimum: min, maximum: max }) ?? "";
   return String(value);
 }
 
@@ -106,7 +106,7 @@ export function startDraft(lastShot: Shot | null, bean: Shot | null): ShotDraft 
     temperature: prefillNumber("temperature", lastShot),
     grind_size: lastShot?.grind_size ?? "",
     adjustments: [],
-    rating: DEFAULT_SCORE,
+    rating: null,
     tasting_notes: "",
   };
 }
@@ -133,8 +133,8 @@ function knownAdjustments(grindDirection: string): string[] {
   return [...new Set(known)];
 }
 
-function storedScore(rating: number | null): number {
-  if (rating === null || !Number.isFinite(rating)) return DEFAULT_SCORE;
+function storedScore(rating: number | null): number | null {
+  if (rating === null || !Number.isFinite(rating)) return null;
   const { min, max } = RECIPE_LIMITS.rating;
   return Math.min(max, Math.max(min, Math.round(rating)));
 }
@@ -168,7 +168,7 @@ export function stepRecipeValue(
 
 /** Keep the bean and recipe for the next shot; clear what belongs to one shot. */
 export function nextDraft(draft: ShotDraft): ShotDraft {
-  return { ...draft, adjustments: [], rating: DEFAULT_SCORE, tasting_notes: "" };
+  return { ...draft, adjustments: [], rating: null, tasting_notes: "" };
 }
 
 function rangeMessage(label: string, field: RecipeField, unit: string): string {
@@ -221,7 +221,7 @@ const shotSchema = z.object({
         .number(INVALID_FIELDS)
         .int(INVALID_FIELDS)
         .min(RECIPE_LIMITS.rating.min, INVALID_FIELDS)
-        .max(RECIPE_LIMITS.rating.max, INVALID_FIELDS),
+        .max(RECIPE_LIMITS.rating.max, INVALID_FIELDS).nullable(),
       tasting_notes: z.string(INVALID_FIELDS),
     },
     INVALID_FIELDS,
@@ -237,13 +237,14 @@ function issueField(path: readonly PropertyKey[]): ShotField | undefined {
   return undefined;
 }
 
-/** Check a draft and its shot date; returns the row to store or the first problem found. */
+/** Check a draft and its shot date; returns the row to store or all issues, first one highlighted. */
 export function checkShot(draft: unknown, date: unknown): CheckedShot {
   const parsed = shotSchema.safeParse({ draft, date });
   if (!parsed.success) {
-    const { message, path } = parsed.error.issues[0];
-    const field = issueField(path);
-    return field ? { ok: false, error: message, field } : { ok: false, error: message };
+    const issues = parsed.error.issues.map(({ message, path }) => ({
+      message, field: issueField(path),
+    }));
+    return { ok: false, error: issues[0].message, ...(issues[0].field ? { field: issues[0].field } : {}), issues };
   }
   const { adjustments, ...shot } = parsed.data.draft;
   return {

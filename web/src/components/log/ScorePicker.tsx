@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 interface ScorePickerProps {
   id: string;
   labelledBy: string;
-  value: number;
+  value: number | null;
   onChange: (value: number) => void;
 }
 
@@ -59,7 +59,7 @@ export function ScorePicker({ id, labelledBy, value, onChange }: ScorePickerProp
             role="radio"
             aria-checked={active}
             aria-label={`Score ${score}`}
-            tabIndex={active ? 0 : -1}
+            tabIndex={score === (value ?? MIN_SCORE) ? 0 : -1}
             onClick={() => onChange(score)}
             onKeyDown={(event) => handleKeyDown(event, score)}
             className={cn(

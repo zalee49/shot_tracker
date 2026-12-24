@@ -226,3 +226,9 @@ describe("unexpected response bodies", () => {
     });
   });
 });
+
+it("sends only the two rating fields", async () => {
+  fetchMock.mockResolvedValue(json([{id:4}]));
+  await patchShot(4,{rating:9,tasting_notes:"Sweet"});
+  expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({rating:9,tasting_notes:"Sweet"});
+});

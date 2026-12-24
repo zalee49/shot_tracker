@@ -32,7 +32,7 @@ export interface ShotLog {
   lastShot: Shot | null;
   /** Most recently used first, each under its newest spelling. */
   beans: Bean[];
-  /** Newest first. */
+  /** Newest by date then ID, undated last. */
   entries: LogEntry[];
 }
 
@@ -41,9 +41,8 @@ function beanKey(name: string): string {
   return normalizeText(name).toLowerCase();
 }
 
-/** Highest id first; a shot without an id goes last. */
-function newestFirst(a: Shot, b: Shot): number {
-  return (b.id ?? -1) - (a.id ?? -1);
+export function newestFirst(a: Shot, b: Shot): number {
+  return (b.date ?? "").localeCompare(a.date ?? "") || (b.id ?? -1) - (a.id ?? -1);
 }
 
 /** Build the log from shots in any order. */

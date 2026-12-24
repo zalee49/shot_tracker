@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { revalidatePath } from "next/cache";
-import { createShot, deleteShot, updateShot } from "../shots";
+import { createShot, deleteShot, rateShot, updateShot } from "../shots";
 import type { ShotDraft } from "@/lib/intake";
 import { insertShot, patchShot, removeShot } from "@/lib/supabase";
 
@@ -139,4 +139,14 @@ describe("updateShot validation", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/insights");
     expect(revalidatePath).toHaveBeenCalledTimes(3);
   });
+});
+
+it("rates only with a valid ID, score and notes", async () => {
+  for (const args of [[-1,5,""],[1,0,""],[1,11,""],[1,5.5,""],[1,5,null]] as [number,number,string][]) {
+    expect((await rateShot(...args)).ok).toBe(false);
+  }
+  vi.mocked(patchShot).mockResolvedValue({error:null});
+  await rateShot(4,8,"Berry");
+  expect(patchShot).toHaveBeenCalledExactlyOnceWith(4,{rating:8,tasting_notes:"Berry"});
+  expect(revalidatePath).toHaveBeenCalledTimes(3);
 });

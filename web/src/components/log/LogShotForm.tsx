@@ -93,6 +93,10 @@ export type ErrorFor = (field: ShotField) => string | undefined;
 /** A new shot from a past shot's recipe, with its saved bean's current details. */
 function draftFromTemplate(shot: Shot, bean: Bean | null): ShotDraft {
   const fromShot = nextDraft(draftFromShot(shot));
+  const defaults = startDraft(shot, bean?.latestShot ?? null);
+  for (const field of ["dose", "yield", "brew_time", "temperature"] as const) {
+    if (!fromShot[field]) fromShot[field] = defaults[field];
+  }
   if (!bean) return fromShot;
   const current = draftFromShot(bean.latestShot);
   return {
@@ -412,7 +416,7 @@ export function LogShotForm({ beans, lastShot, templateShot, disabled }: LogShot
           <div className="space-y-3">
             <div className="flex items-baseline justify-between">
               <Label id="score-label">Score</Label>
-              <span className="tnum rounded-lg bg-accent px-3 py-1 text-lg font-semibold text-primary">{draft.rating}/10</span>
+              <span className="tnum rounded-lg bg-accent px-3 py-1 text-lg font-semibold text-primary">{draft.rating === null ? "Not scored" : `${draft.rating}/10`}</span>
             </div>
             <ScorePicker
               id="score"

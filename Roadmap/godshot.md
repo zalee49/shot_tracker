@@ -138,10 +138,10 @@ Medium effort. Stops made-up scores at once, and gives every later screen its co
 
 **What to build.**
 
-- [ ] Make `ShotDraft.rating` a `number | null` that starts `null`, remove `DEFAULT_SCORE`, and make `checkShot` accept `null`. `draftFromShot` leaves missing numbers `""`; the `?from=` path in `LogShotForm` keeps its current prefill.
-- [ ] Add `issues: { field?: ShotField; message: string }[]` to the failure side of `CheckedShot`, holding every problem in field order. `error` and `field` stay and repeat the first.
-- [ ] Sort `newestFirst` by date descending, then ID descending, undated last. Correct the comment on `ShotLog.entries`.
-- [ ] Create `web/src/lib/best.ts`:
+- [x] Make `ShotDraft.rating` a `number | null` that starts `null`, remove `DEFAULT_SCORE`, and make `checkShot` accept `null`. `draftFromShot` leaves missing numbers `""`; the `?from=` path in `LogShotForm` keeps its current prefill.
+- [x] Add `issues: { field?: ShotField; message: string }[]` to the failure side of `CheckedShot`, holding every problem in field order. `error` and `field` stay and repeat the first.
+- [x] Sort `newestFirst` by date descending, then ID descending, undated last. Correct the comment on `ShotLog.entries`.
+- [x] Create `web/src/lib/best.ts`:
 
 ```ts
 export interface BestShot {
@@ -162,14 +162,14 @@ export function aimFor(shots: Shot[], dose: number): Aim;
 
 Both functions take one bean's shots; neither filters by bean name. `aimFor` uses the best shot's ratio (its yield ÷ dose) and brew time, so a best shot with no brew time gives `time: 28`; with no best it returns 1:2 and 28 s.
 
-- [ ] Add the server action `rateShot(shotId: number, rating: number, tastingNotes: string): Promise<ActionResult>`. It validates the ID, a whole score of 1–10 and the notes, then patches only `rating` and `tasting_notes`, and calls `revalidateShotPages()` after a successful patch. Widen `patchShot` to `Partial<NewShotRow>`.
-- [ ] `ScorePicker` accepts `number | null`: with no score nothing is selected and `1` takes keyboard focus. Both forms show "Not scored" in place of "6/10".
+- [x] Add the server action `rateShot(shotId: number, rating: number, tastingNotes: string): Promise<ActionResult>`. It validates the ID, a whole score of 1–10 and the notes, then patches only `rating` and `tasting_notes`, and calls `revalidateShotPages()` after a successful patch. Widen `patchShot` to `Partial<NewShotRow>`.
+- [x] `ScorePicker` accepts `number | null`: with no score nothing is selected and `1` takes keyboard focus. Both forms show "Not scored" in place of "6/10".
 
 **Tests.** Extend `intake.test.ts`, `shotLog.test.ts`, `supabase.test.ts` and `actions/__tests__/shots.test.ts`; add `best.test.ts`. Cover each **Inputs** line, several issues at once, a backdated shot with the highest ID, tied best scores, and a `rateShot` request body holding exactly two keys. Run those five files.
 
 **Acceptance:** On the practice database, an untouched score saves as unscored, shows "Not scored" in History, and stays unscored after an unrelated edit.
 
-**As built:**
+**As built:** GPT-6 Codex, 2026-12-24. Lint and TypeScript passed. Five focused suites passed. Confirmed a null score in History after creation and a notes-only edit. Probed invalid inputs and two-key PATCH payloads.
 
 ### GS1.3 — Apply the new colours, type, navigation and app icon
 

@@ -75,7 +75,7 @@ describe("startDraft", () => {
       temperature: "92.5",
       grind_size: "11",
       adjustments: [],
-      rating: 6,
+      rating: null,
       tasting_notes: "",
     });
   });
@@ -171,7 +171,7 @@ describe("withBean and nextDraft", () => {
     expect(nextDraft({ ...validDraft, rating: 9 })).toEqual({
       ...validDraft,
       adjustments: [],
-      rating: 6,
+      rating: null,
       tasting_notes: "",
     });
   });
@@ -219,8 +219,8 @@ describe("draftFromShot", () => {
     expect(draftFromShot({ ...storedShot, grind_direction: "" }).adjustments).toEqual([]);
   });
 
-  it("defaults a missing score and keeps a stored score within limits", () => {
-    expect(draftFromShot({ ...storedShot, rating: null }).rating).toBe(6);
+  it("leaves a missing score and keeps a stored score within limits", () => {
+    expect(draftFromShot({ ...storedShot, rating: null }).rating).toBeNull();
     expect(draftFromShot({ ...storedShot, rating: 0 }).rating).toBe(RECIPE_LIMITS.rating.min);
     expect(draftFromShot({ ...storedShot, rating: 12 }).rating).toBe(RECIPE_LIMITS.rating.max);
   });
@@ -348,7 +348,7 @@ describe("checkShot", () => {
     expect(errorFor({ roaster: undefined })).toBe(INVALID_FIELDS);
     expect(errorFor({}, "07/07/2026")).toBe(INVALID_FIELDS);
     expect(errorFor({}, null)).toBe(INVALID_FIELDS);
-    expect(checkShot(null, DATE)).toEqual({ ok: false, error: INVALID_FIELDS });
+    expect(checkShot(null, DATE)).toMatchObject({ ok: false, error: INVALID_FIELDS });
   });
 
   it("reports the first problem in form order", () => {
@@ -381,4 +381,12 @@ describe("checkShot", () => {
       INVALID_FIELDS,
     ]);
   });
+});
+
+it("preserves missing measurements and reports all issues", () => {
+  const draft = draftFromShot({ ...storedShot, dose:null, yield:null, brew_time:null, temperature:null, rating:null });
+  expect(draft).toMatchObject({ dose:"", yield:"", brew_time:"", temperature:"", rating:null });
+  const result = checkShot(draft, DATE);
+  expect(!result.ok && result.issues.map(issue => issue.field)).toEqual(["dose","yield","brew_time","temperature"]);
+  expect(checkShot({...validDraft,rating:null}, DATE)).toMatchObject({ok:true,row:{rating:null}});
 });

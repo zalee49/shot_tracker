@@ -19,7 +19,7 @@ function revalidateShotPages() {
 export async function createShot(draft: ShotDraft, date: string): Promise<ActionResult> {
   const checked = checkShot(draft, date);
   if (!checked.ok) {
-    return checked;
+    return { ok: false, error: checked.error, field: checked.field };
   }
 
   const { error } = await insertShot(checked.row);
@@ -56,7 +56,7 @@ export async function updateShot(
 
   const checked = checkShot(draft, date);
   if (!checked.ok) {
-    return checked;
+    return { ok: false, error: checked.error, field: checked.field };
   }
 
   const { error } = await patchShot(shotId, checked.row);
@@ -64,6 +64,17 @@ export async function updateShot(
     return { ok: false, error };
   }
 
+  revalidateShotPages();
+  return { ok: true };
+}
+
+export async function rateShot(shotId: number, rating: number, tastingNotes: string): Promise<ActionResult> {
+  if (!Number.isSafeInteger(shotId) || shotId < 0 || typeof tastingNotes !== "string" ||
+      !Number.isInteger(rating) || rating < 1 || rating > 10) {
+    return { ok: false, error: "Check the shot, score and tasting notes. Nothing was saved." };
+  }
+  const { error } = await patchShot(shotId, { rating, tasting_notes: tastingNotes });
+  if (error !== null) return { ok: false, error };
   revalidateShotPages();
   return { ok: true };
 }

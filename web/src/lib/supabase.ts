@@ -165,7 +165,7 @@ export async function removeShot(shotId: number): Promise<{ error: string | null
 
 export async function patchShot(
   shotId: number,
-  row: NewShotRow,
+  row: Partial<NewShotRow>,
 ): Promise<{ error: string | null }> {
   const result = await requestShots("patchShot", {
     query: `?id=eq.${shotId}&select=id`,
